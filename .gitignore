@@ -1,0 +1,38 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python caches and build output
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+
+# Local secrets
+.env
+
+# Generated data, large datasets and runtime database
+data/
+*.parquet
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Trained model checkpoints and training output
+# (models/router_baseline.json is small, needed at runtime, and stays tracked)
+artifacts/
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+
+# Logs, temporary files and OS junk
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini

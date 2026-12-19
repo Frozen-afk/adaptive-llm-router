@@ -1,0 +1,5727 @@
+{
+  "generated_utc": "2026-12-19T15:16:52Z",
+  "evaluation": {
+    "prompts": 120,
+    "base_prompts": 100,
+    "near_duplicate_requests": 20,
+    "cache_groups": [
+      "g01",
+      "g02",
+      "g03",
+      "g04",
+      "g05",
+      "g06",
+      "g07",
+      "g08",
+      "g09",
+      "g10",
+      "g11",
+      "g12",
+      "g13",
+      "g14",
+      "g15",
+      "g16",
+      "g17",
+      "g18",
+      "g19",
+      "g20"
+    ],
+    "judge": {
+      "mode": "offline",
+      "scorer": "offline_proxy_v1",
+      "note": "Deterministic structural + keyword-overlap proxy. Not a correctness score."
+    },
+    "server": {
+      "base_url": "http://127.0.0.1:62109",
+      "health": {
+        "status": "ok",
+        "provider": "mock",
+        "offline": true,
+        "router_backend": "baseline",
+        "cache_enabled": true,
+        "models": {
+          "auto": "auto",
+          "small": "mock-small",
+          "strong": "mock-strong"
+        }
+      },
+      "spawned_mock": true
+    },
+    "request": {
+      "temperature": 0,
+      "max_tokens": 512
+    },
+    "spawned_router_backend": "baseline",
+    "pricing": {
+      "mock-small": {
+        "input_per_million": 0.15,
+        "output_per_million": 0.6
+      },
+      "mock-strong": {
+        "input_per_million": 2.5,
+        "output_per_million": 10.0
+      }
+    },
+    "router": {
+      "backend": "baseline",
+      "threshold": 0.47,
+      "threshold_source": "artifact",
+      "small_model": "mock-small",
+      "strong_model": "mock-strong",
+      "details": {
+        "name": "baseline",
+        "type": "hashed_embedding_logreg",
+        "hash_dim": 2048,
+        "length_features": 6,
+        "metrics": {
+          "validation": {
+            "n": 303,
+            "accuracy": 0.6766,
+            "balanced_accuracy": 0.6213,
+            "macro_f1": 0.6243,
+            "hard_f1": 0.7644,
+            "easy_f1": 0.4842,
+            "hard_precision": 0.743,
+            "hard_recall": 0.7871,
+            "easy_precision": 0.5169,
+            "easy_recall": 0.4554,
+            "auroc": 0.6291,
+            "threshold": 0.47,
+            "confusion": {
+              "tp": 159,
+              "fp": 55,
+              "tn": 46,
+              "fn": 43
+            },
+            "positive_rate": 0.6667
+          },
+          "test": {
+            "n": 305,
+            "accuracy": 0.6033,
+            "balanced_accuracy": 0.5312,
+            "macro_f1": 0.5306,
+            "hard_f1": 0.7153,
+            "easy_f1": 0.3459,
+            "hard_precision": 0.6847,
+            "hard_recall": 0.7488,
+            "easy_precision": 0.3855,
+            "easy_recall": 0.3137,
+            "auroc": 0.5315,
+            "threshold": 0.47,
+            "confusion": {
+              "tp": 152,
+              "fp": 70,
+              "tn": 32,
+              "fn": 51
+            },
+            "positive_rate": 0.6656
+          }
+        },
+        "threshold_tuned_on_validation": 0.47
+      }
+    },
+    "provider": {
+      "name": "mock",
+      "offline": true,
+      "small_model": "mock-small",
+      "strong_model": "mock-strong",
+      "simulated_latency_ms": {
+        "small": 60.0,
+        "strong": 240.0
+      }
+    }
+  },
+  "summary": {
+    "always_frontier": {
+      "label": "Always frontier",
+      "requests": 120,
+      "quality_mean": 54.46,
+      "latency_p50_ms": 246.91,
+      "latency_p95_ms": 250.46,
+      "latency_mean_ms": 247.64,
+      "routing_p50_ms": null,
+      "routing_p95_ms": null,
+      "routing_mean_ms": null,
+      "cache_hits": 0,
+      "cache_hit_rate": 0.0,
+      "strong_calls": 120,
+      "small_calls": 0,
+      "strong_call_rate": 1.0,
+      "prompt_tokens": 2512,
+      "completion_tokens": 7596,
+      "total_cost_usd": 0.08224,
+      "quality_min": 30.0,
+      "quality_max": 100.0,
+      "cost_saved_vs_always_frontier_usd": 0.0,
+      "cost_saved_pct": 0.0
+    },
+    "routed": {
+      "label": "Routed",
+      "requests": 120,
+      "quality_mean": 51.26,
+      "latency_p50_ms": 247.49,
+      "latency_p95_ms": 249.83,
+      "latency_mean_ms": 206.15,
+      "routing_p50_ms": 0.722,
+      "routing_p95_ms": 1.328,
+      "routing_mean_ms": 0.777,
+      "cache_hits": 0,
+      "cache_hit_rate": 0.0,
+      "strong_calls": 92,
+      "small_calls": 28,
+      "strong_call_rate": 0.7667,
+      "prompt_tokens": 2512,
+      "completion_tokens": 6573,
+      "total_cost_usd": 0.06486835,
+      "quality_min": 22.0,
+      "quality_max": 100.0,
+      "cost_saved_vs_always_frontier_usd": 0.01737165,
+      "cost_saved_pct": 21.12
+    },
+    "routed_cached": {
+      "label": "Routed + cache",
+      "requests": 120,
+      "quality_mean": 51.26,
+      "latency_p50_ms": 248.14,
+      "latency_p95_ms": 255.88,
+      "latency_mean_ms": 173.55,
+      "routing_p50_ms": 1.272,
+      "routing_p95_ms": 4.682,
+      "routing_mean_ms": 1.978,
+      "cache_hits": 20,
+      "cache_hit_rate": 0.1667,
+      "strong_calls": 92,
+      "small_calls": 28,
+      "strong_call_rate": 0.7667,
+      "prompt_tokens": 2517,
+      "completion_tokens": 6573,
+      "total_cost_usd": 0.05334615,
+      "quality_min": 22.0,
+      "quality_max": 100.0,
+      "cost_saved_vs_always_frontier_usd": 0.02889385,
+      "cost_saved_pct": 35.13
+    }
+  },
+  "per_prompt": [
+    {
+      "id": "b001",
+      "domain": "factual",
+      "cache_group": "g01",
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 245.45520299943746,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 13,
+          "completion_tokens": 62,
+          "cost_usd": 0.0006525,
+          "always_frontier_cost_usd": 0.0006525,
+          "quality": 100.0
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 70.02856100007193,
+          "routing_ms": 0.593,
+          "routing_eligible": true,
+          "prompt_tokens": 13,
+          "completion_tokens": 8,
+          "cost_usd": 6.75e-06,
+          "always_frontier_cost_usd": 0.0001125,
+          "quality": 85.0
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 67.02826299988374,
+          "routing_ms": 0.969,
+          "routing_eligible": true,
+          "prompt_tokens": 13,
+          "completion_tokens": 8,
+          "cost_usd": 6.75e-06,
+          "always_frontier_cost_usd": 0.0001125,
+          "quality": 85.0
+        }
+      }
+    },
+    {
+      "id": "b002",
+      "domain": "factual",
+      "cache_group": "g02",
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 249.41592300092452,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 18,
+          "completion_tokens": 57,
+          "cost_usd": 0.000615,
+          "always_frontier_cost_usd": 0.000615,
+          "quality": 100.0
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 252.08657999974093,
+          "routing_ms": 0.848,
+          "routing_eligible": true,
+          "prompt_tokens": 18,
+          "completion_tokens": 57,
+          "cost_usd": 0.000615,
+          "always_frontier_cost_usd": 0.000615,
+          "quality": 100.0
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 247.06869599867787,
+          "routing_ms": 0.87,
+          "routing_eligible": true,
+          "prompt_tokens": 18,
+          "completion_tokens": 57,
+          "cost_usd": 0.000615,
+          "always_frontier_cost_usd": 0.000615,
+          "quality": 100.0
+        }
+      }
+    },
+    {
+      "id": "b003",
+      "domain": "factual",
+      "cache_group": "g03",
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 248.9667059999192,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 13,
+          "completion_tokens": 66,
+          "cost_usd": 0.0006925,
+          "always_frontier_cost_usd": 0.0006925,
+          "quality": 100.0
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 68.13513000088278,
+          "routing_ms": 0.998,
+          "routing_eligible": true,
+          "prompt_tokens": 13,
+          "completion_tokens": 17,
+          "cost_usd": 1.2149999999999999e-05,
+          "always_frontier_cost_usd": 0.0002025,
+          "quality": 89.0
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 69.6567180002603,
+          "routing_ms": 0.69,
+          "routing_eligible": true,
+          "prompt_tokens": 13,
+          "completion_tokens": 17,
+          "cost_usd": 1.2149999999999999e-05,
+          "always_frontier_cost_usd": 0.0002025,
+          "quality": 89.0
+        }
+      }
+    },
+    {
+      "id": "b004",
+      "domain": "factual",
+      "cache_group": "g04",
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.39757899967663,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 18,
+          "completion_tokens": 60,
+          "cost_usd": 0.000645,
+          "always_frontier_cost_usd": 0.000645,
+          "quality": 43.78
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 246.6182360003586,
+          "routing_ms": 0.692,
+          "routing_eligible": true,
+          "prompt_tokens": 18,
+          "completion_tokens": 60,
+          "cost_usd": 0.000645,
+          "always_frontier_cost_usd": 0.000645,
+          "quality": 43.78
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 249.74278700028663,
+          "routing_ms": 1.216,
+          "routing_eligible": true,
+          "prompt_tokens": 18,
+          "completion_tokens": 60,
+          "cost_usd": 0.000645,
+          "always_frontier_cost_usd": 0.000645,
+          "quality": 43.78
+        }
+      }
+    },
+    {
+      "id": "b005",
+      "domain": "factual",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.20999400030996,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 10,
+          "completion_tokens": 57,
+          "cost_usd": 0.000595,
+          "always_frontier_cost_usd": 0.000595,
+          "quality": 76.0
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 246.11907500002417,
+          "routing_ms": 0.425,
+          "routing_eligible": true,
+          "prompt_tokens": 10,
+          "completion_tokens": 57,
+          "cost_usd": 0.000595,
+          "always_frontier_cost_usd": 0.000595,
+          "quality": 76.0
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 248.42422000074293,
+          "routing_ms": 0.781,
+          "routing_eligible": true,
+          "prompt_tokens": 10,
+          "completion_tokens": 57,
+          "cost_usd": 0.000595,
+          "always_frontier_cost_usd": 0.000595,
+          "quality": 76.0
+        }
+      }
+    },
+    {
+      "id": "b006",
+      "domain": "factual",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 245.69421200067154,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 15,
+          "completion_tokens": 59,
+          "cost_usd": 0.0006275,
+          "always_frontier_cost_usd": 0.0006275,
+          "quality": 71.5
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 247.45468400033133,
+          "routing_ms": 0.573,
+          "routing_eligible": true,
+          "prompt_tokens": 15,
+          "completion_tokens": 59,
+          "cost_usd": 0.0006275,
+          "always_frontier_cost_usd": 0.0006275,
+          "quality": 71.5
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 248.0602829982672,
+          "routing_ms": 0.98,
+          "routing_eligible": true,
+          "prompt_tokens": 15,
+          "completion_tokens": 59,
+          "cost_usd": 0.0006275,
+          "always_frontier_cost_usd": 0.0006275,
+          "quality": 71.5
+        }
+      }
+    },
+    {
+      "id": "b007",
+      "domain": "factual",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.57419100003608,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 16,
+          "completion_tokens": 58,
+          "cost_usd": 0.00062,
+          "always_frontier_cost_usd": 0.00062,
+          "quality": 68.5
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 66.7411300000822,
+          "routing_ms": 0.761,
+          "routing_eligible": true,
+          "prompt_tokens": 16,
+          "completion_tokens": 23,
+          "cost_usd": 1.62e-05,
+          "always_frontier_cost_usd": 0.00027,
+          "quality": 55.5
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 67.29348099906929,
+          "routing_ms": 0.814,
+          "routing_eligible": true,
+          "prompt_tokens": 16,
+          "completion_tokens": 23,
+          "cost_usd": 1.62e-05,
+          "always_frontier_cost_usd": 0.00027,
+          "quality": 55.5
+        }
+      }
+    },
+    {
+      "id": "b008",
+      "domain": "factual",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 247.20796899964625,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 16,
+          "completion_tokens": 59,
+          "cost_usd": 0.00063,
+          "always_frontier_cost_usd": 0.00063,
+          "quality": 72.33
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 247.89062699892384,
+          "routing_ms": 0.588,
+          "routing_eligible": true,
+          "prompt_tokens": 16,
+          "completion_tokens": 59,
+          "cost_usd": 0.00063,
+          "always_frontier_cost_usd": 0.00063,
+          "quality": 72.33
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 250.1339469999948,
+          "routing_ms": 0.964,
+          "routing_eligible": true,
+          "prompt_tokens": 16,
+          "completion_tokens": 59,
+          "cost_usd": 0.00063,
+          "always_frontier_cost_usd": 0.00063,
+          "quality": 72.33
+        }
+      }
+    },
+    {
+      "id": "b009",
+      "domain": "factual",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 245.58304700076405,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 17,
+          "completion_tokens": 61,
+          "cost_usd": 0.0006525,
+          "always_frontier_cost_usd": 0.0006525,
+          "quality": 69.48
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 67.45376399885572,
+          "routing_ms": 0.524,
+          "routing_eligible": true,
+          "prompt_tokens": 17,
+          "completion_tokens": 26,
+          "cost_usd": 1.8149999999999997e-05,
+          "always_frontier_cost_usd": 0.0003025,
+          "quality": 56.48
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 68.14706200020737,
+          "routing_ms": 1.506,
+          "routing_eligible": true,
+          "prompt_tokens": 17,
+          "completion_tokens": 26,
+          "cost_usd": 1.8149999999999997e-05,
+          "always_frontier_cost_usd": 0.0003025,
+          "quality": 56.48
+        }
+      }
+    },
+    {
+      "id": "b010",
+      "domain": "factual",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 247.0211889994971,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 12,
+          "completion_tokens": 59,
+          "cost_usd": 0.00062,
+          "always_frontier_cost_usd": 0.00062,
+          "quality": 76.0
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 248.39180300114094,
+          "routing_ms": 0.601,
+          "routing_eligible": true,
+          "prompt_tokens": 12,
+          "completion_tokens": 59,
+          "cost_usd": 0.00062,
+          "always_frontier_cost_usd": 0.00062,
+          "quality": 76.0
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 248.45135699979437,
+          "routing_ms": 0.742,
+          "routing_eligible": true,
+          "prompt_tokens": 12,
+          "completion_tokens": 59,
+          "cost_usd": 0.00062,
+          "always_frontier_cost_usd": 0.00062,
+          "quality": 76.0
+        }
+      }
+    },
+    {
+      "id": "b011",
+      "domain": "factual",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.21307499910472,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 13,
+          "completion_tokens": 58,
+          "cost_usd": 0.0006125,
+          "always_frontier_cost_usd": 0.0006125,
+          "quality": 66.33
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 67.80529699972249,
+          "routing_ms": 0.488,
+          "routing_eligible": true,
+          "prompt_tokens": 13,
+          "completion_tokens": 22,
+          "cost_usd": 1.5149999999999999e-05,
+          "always_frontier_cost_usd": 0.0002525,
+          "quality": 53.33
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 66.40448600046511,
+          "routing_ms": 0.837,
+          "routing_eligible": true,
+          "prompt_tokens": 13,
+          "completion_tokens": 22,
+          "cost_usd": 1.5149999999999999e-05,
+          "always_frontier_cost_usd": 0.0002525,
+          "quality": 53.33
+        }
+      }
+    },
+    {
+      "id": "b012",
+      "domain": "factual",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 248.07792200044787,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 13,
+          "completion_tokens": 58,
+          "cost_usd": 0.0006125,
+          "always_frontier_cost_usd": 0.0006125,
+          "quality": 45.8
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 247.31964099919423,
+          "routing_ms": 0.637,
+          "routing_eligible": true,
+          "prompt_tokens": 13,
+          "completion_tokens": 58,
+          "cost_usd": 0.0006125,
+          "always_frontier_cost_usd": 0.0006125,
+          "quality": 45.8
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 249.52375899920298,
+          "routing_ms": 1.0,
+          "routing_eligible": true,
+          "prompt_tokens": 13,
+          "completion_tokens": 58,
+          "cost_usd": 0.0006125,
+          "always_frontier_cost_usd": 0.0006125,
+          "quality": 45.8
+        }
+      }
+    },
+    {
+      "id": "b013",
+      "domain": "factual",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 247.5429100013571,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 12,
+          "completion_tokens": 57,
+          "cost_usd": 0.0006,
+          "always_frontier_cost_usd": 0.0006,
+          "quality": 50.8
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 247.33084000035888,
+          "routing_ms": 0.507,
+          "routing_eligible": true,
+          "prompt_tokens": 12,
+          "completion_tokens": 57,
+          "cost_usd": 0.0006,
+          "always_frontier_cost_usd": 0.0006,
+          "quality": 50.8
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 246.773390999806,
+          "routing_ms": 0.712,
+          "routing_eligible": true,
+          "prompt_tokens": 12,
+          "completion_tokens": 57,
+          "cost_usd": 0.0006,
+          "always_frontier_cost_usd": 0.0006,
+          "quality": 50.8
+        }
+      }
+    },
+    {
+      "id": "b014",
+      "domain": "factual",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 245.56285600010597,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 12,
+          "completion_tokens": 57,
+          "cost_usd": 0.0006,
+          "always_frontier_cost_usd": 0.0006,
+          "quality": 40.2
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 67.19423499998811,
+          "routing_ms": 0.452,
+          "routing_eligible": true,
+          "prompt_tokens": 12,
+          "completion_tokens": 22,
+          "cost_usd": 1.5e-05,
+          "always_frontier_cost_usd": 0.00025,
+          "quality": 27.4
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 67.7868929997203,
+          "routing_ms": 0.996,
+          "routing_eligible": true,
+          "prompt_tokens": 12,
+          "completion_tokens": 22,
+          "cost_usd": 1.5e-05,
+          "always_frontier_cost_usd": 0.00025,
+          "quality": 27.4
+        }
+      }
+    },
+    {
+      "id": "b015",
+      "domain": "factual",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.4372350004851,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 18,
+          "completion_tokens": 61,
+          "cost_usd": 0.000655,
+          "always_frontier_cost_usd": 0.000655,
+          "quality": 69.33
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 247.26082899906032,
+          "routing_ms": 0.589,
+          "routing_eligible": true,
+          "prompt_tokens": 18,
+          "completion_tokens": 61,
+          "cost_usd": 0.000655,
+          "always_frontier_cost_usd": 0.000655,
+          "quality": 69.33
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 248.97823799983598,
+          "routing_ms": 1.997,
+          "routing_eligible": true,
+          "prompt_tokens": 18,
+          "completion_tokens": 61,
+          "cost_usd": 0.000655,
+          "always_frontier_cost_usd": 0.000655,
+          "quality": 69.33
+        }
+      }
+    },
+    {
+      "id": "b016",
+      "domain": "factual",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 256.1406450004142,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 18,
+          "completion_tokens": 62,
+          "cost_usd": 0.000665,
+          "always_frontier_cost_usd": 0.000665,
+          "quality": 69.13
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 248.25402199894597,
+          "routing_ms": 0.738,
+          "routing_eligible": true,
+          "prompt_tokens": 18,
+          "completion_tokens": 62,
+          "cost_usd": 0.000665,
+          "always_frontier_cost_usd": 0.000665,
+          "quality": 69.13
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 249.05802899957052,
+          "routing_ms": 0.808,
+          "routing_eligible": true,
+          "prompt_tokens": 18,
+          "completion_tokens": 62,
+          "cost_usd": 0.000665,
+          "always_frontier_cost_usd": 0.000665,
+          "quality": 69.13
+        }
+      }
+    },
+    {
+      "id": "b017",
+      "domain": "factual",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 247.21084100019652,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 18,
+          "completion_tokens": 63,
+          "cost_usd": 0.000675,
+          "always_frontier_cost_usd": 0.000675,
+          "quality": 72.33
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 247.55202699998335,
+          "routing_ms": 0.686,
+          "routing_eligible": true,
+          "prompt_tokens": 18,
+          "completion_tokens": 63,
+          "cost_usd": 0.000675,
+          "always_frontier_cost_usd": 0.000675,
+          "quality": 72.33
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 249.66140699871175,
+          "routing_ms": 1.732,
+          "routing_eligible": true,
+          "prompt_tokens": 18,
+          "completion_tokens": 63,
+          "cost_usd": 0.000675,
+          "always_frontier_cost_usd": 0.000675,
+          "quality": 72.33
+        }
+      }
+    },
+    {
+      "id": "b018",
+      "domain": "factual",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 247.7712989984866,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 15,
+          "completion_tokens": 59,
+          "cost_usd": 0.0006275,
+          "always_frontier_cost_usd": 0.0006275,
+          "quality": 85.0
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 66.00691499988898,
+          "routing_ms": 0.493,
+          "routing_eligible": true,
+          "prompt_tokens": 15,
+          "completion_tokens": 24,
+          "cost_usd": 1.6649999999999998e-05,
+          "always_frontier_cost_usd": 0.0002775,
+          "quality": 68.0
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 68.6100950006221,
+          "routing_ms": 1.1,
+          "routing_eligible": true,
+          "prompt_tokens": 15,
+          "completion_tokens": 24,
+          "cost_usd": 1.6649999999999998e-05,
+          "always_frontier_cost_usd": 0.0002775,
+          "quality": 68.0
+        }
+      }
+    },
+    {
+      "id": "b019",
+      "domain": "factual",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 245.95566400057578,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 19,
+          "completion_tokens": 62,
+          "cost_usd": 0.0006675,
+          "always_frontier_cost_usd": 0.0006675,
+          "quality": 69.33
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 247.3271399994701,
+          "routing_ms": 0.549,
+          "routing_eligible": true,
+          "prompt_tokens": 19,
+          "completion_tokens": 62,
+          "cost_usd": 0.0006675,
+          "always_frontier_cost_usd": 0.0006675,
+          "quality": 69.33
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 250.0932279999688,
+          "routing_ms": 1.619,
+          "routing_eligible": true,
+          "prompt_tokens": 19,
+          "completion_tokens": 62,
+          "cost_usd": 0.0006675,
+          "always_frontier_cost_usd": 0.0006675,
+          "quality": 69.33
+        }
+      }
+    },
+    {
+      "id": "b020",
+      "domain": "factual",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 245.71761600054742,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 17,
+          "completion_tokens": 61,
+          "cost_usd": 0.0006525,
+          "always_frontier_cost_usd": 0.0006525,
+          "quality": 44.58
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 67.21661700066761,
+          "routing_ms": 1.028,
+          "routing_eligible": true,
+          "prompt_tokens": 17,
+          "completion_tokens": 26,
+          "cost_usd": 1.8149999999999997e-05,
+          "always_frontier_cost_usd": 0.0003025,
+          "quality": 31.33
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 67.00393500068458,
+          "routing_ms": 1.004,
+          "routing_eligible": true,
+          "prompt_tokens": 17,
+          "completion_tokens": 26,
+          "cost_usd": 1.8149999999999997e-05,
+          "always_frontier_cost_usd": 0.0003025,
+          "quality": 31.33
+        }
+      }
+    },
+    {
+      "id": "b021",
+      "domain": "math",
+      "cache_group": "g05",
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 245.4814829998213,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 10,
+          "completion_tokens": 48,
+          "cost_usd": 0.000505,
+          "always_frontier_cost_usd": 0.000505,
+          "quality": 36.67
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 246.34236400015652,
+          "routing_ms": 0.386,
+          "routing_eligible": true,
+          "prompt_tokens": 10,
+          "completion_tokens": 48,
+          "cost_usd": 0.000505,
+          "always_frontier_cost_usd": 0.000505,
+          "quality": 36.67
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 248.52060199918924,
+          "routing_ms": 0.74,
+          "routing_eligible": true,
+          "prompt_tokens": 10,
+          "completion_tokens": 48,
+          "cost_usd": 0.000505,
+          "always_frontier_cost_usd": 0.000505,
+          "quality": 36.67
+        }
+      }
+    },
+    {
+      "id": "b022",
+      "domain": "math",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 248.34780899982434,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 11,
+          "completion_tokens": 57,
+          "cost_usd": 0.0005975,
+          "always_frontier_cost_usd": 0.0005975,
+          "quality": 30.0
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 245.7224440004211,
+          "routing_ms": 0.43,
+          "routing_eligible": true,
+          "prompt_tokens": 11,
+          "completion_tokens": 57,
+          "cost_usd": 0.0005975,
+          "always_frontier_cost_usd": 0.0005975,
+          "quality": 30.0
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 248.463082998569,
+          "routing_ms": 0.706,
+          "routing_eligible": true,
+          "prompt_tokens": 11,
+          "completion_tokens": 57,
+          "cost_usd": 0.0005975,
+          "always_frontier_cost_usd": 0.0005975,
+          "quality": 30.0
+        }
+      }
+    },
+    {
+      "id": "b023",
+      "domain": "math",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 244.87257399960072,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 12,
+          "completion_tokens": 48,
+          "cost_usd": 0.00051,
+          "always_frontier_cost_usd": 0.00051,
+          "quality": 40.0
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 246.95063400031358,
+          "routing_ms": 0.396,
+          "routing_eligible": true,
+          "prompt_tokens": 12,
+          "completion_tokens": 48,
+          "cost_usd": 0.00051,
+          "always_frontier_cost_usd": 0.00051,
+          "quality": 40.0
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 248.8431710007717,
+          "routing_ms": 0.705,
+          "routing_eligible": true,
+          "prompt_tokens": 12,
+          "completion_tokens": 48,
+          "cost_usd": 0.00051,
+          "always_frontier_cost_usd": 0.00051,
+          "quality": 40.0
+        }
+      }
+    },
+    {
+      "id": "b024",
+      "domain": "math",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 245.9866860008333,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 14,
+          "completion_tokens": 50,
+          "cost_usd": 0.000535,
+          "always_frontier_cost_usd": 0.000535,
+          "quality": 43.0
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 247.3334980004438,
+          "routing_ms": 0.586,
+          "routing_eligible": true,
+          "prompt_tokens": 14,
+          "completion_tokens": 50,
+          "cost_usd": 0.000535,
+          "always_frontier_cost_usd": 0.000535,
+          "quality": 43.0
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 252.5621790009609,
+          "routing_ms": 0.887,
+          "routing_eligible": true,
+          "prompt_tokens": 14,
+          "completion_tokens": 50,
+          "cost_usd": 0.000535,
+          "always_frontier_cost_usd": 0.000535,
+          "quality": 43.0
+        }
+      }
+    },
+    {
+      "id": "b025",
+      "domain": "math",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 245.09076600043045,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 13,
+          "completion_tokens": 48,
+          "cost_usd": 0.0005125,
+          "always_frontier_cost_usd": 0.0005125,
+          "quality": 39.0
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 66.6186700000253,
+          "routing_ms": 0.497,
+          "routing_eligible": true,
+          "prompt_tokens": 13,
+          "completion_tokens": 20,
+          "cost_usd": 1.3949999999999999e-05,
+          "always_frontier_cost_usd": 0.0002325,
+          "quality": 22.0
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 69.41372200162732,
+          "routing_ms": 1.5,
+          "routing_eligible": true,
+          "prompt_tokens": 13,
+          "completion_tokens": 20,
+          "cost_usd": 1.3949999999999999e-05,
+          "always_frontier_cost_usd": 0.0002325,
+          "quality": 22.0
+        }
+      }
+    },
+    {
+      "id": "b026",
+      "domain": "math",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.51347000144597,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 22,
+          "completion_tokens": 79,
+          "cost_usd": 0.000845,
+          "always_frontier_cost_usd": 0.000845,
+          "quality": 95.78
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 247.41285700110893,
+          "routing_ms": 0.658,
+          "routing_eligible": true,
+          "prompt_tokens": 22,
+          "completion_tokens": 79,
+          "cost_usd": 0.000845,
+          "always_frontier_cost_usd": 0.000845,
+          "quality": 95.78
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 249.0340059994196,
+          "routing_ms": 0.991,
+          "routing_eligible": true,
+          "prompt_tokens": 22,
+          "completion_tokens": 79,
+          "cost_usd": 0.000845,
+          "always_frontier_cost_usd": 0.000845,
+          "quality": 95.78
+        }
+      }
+    },
+    {
+      "id": "b027",
+      "domain": "math",
+      "cache_group": "g06",
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 245.7617019990721,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 27,
+          "completion_tokens": 53,
+          "cost_usd": 0.0005975,
+          "always_frontier_cost_usd": 0.0005975,
+          "quality": 59.17
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 75.60574000126508,
+          "routing_ms": 1.864,
+          "routing_eligible": true,
+          "prompt_tokens": 27,
+          "completion_tokens": 25,
+          "cost_usd": 1.9050000000000002e-05,
+          "always_frontier_cost_usd": 0.0003175,
+          "quality": 42.83
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 72.15388000076928,
+          "routing_ms": 1.829,
+          "routing_eligible": true,
+          "prompt_tokens": 27,
+          "completion_tokens": 25,
+          "cost_usd": 1.9050000000000002e-05,
+          "always_frontier_cost_usd": 0.0003175,
+          "quality": 42.83
+        }
+      }
+    },
+    {
+      "id": "b028",
+      "domain": "math",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 245.25009699937073,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 19,
+          "completion_tokens": 54,
+          "cost_usd": 0.0005875,
+          "always_frontier_cost_usd": 0.0005875,
+          "quality": 48.0
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 67.6791099995171,
+          "routing_ms": 0.707,
+          "routing_eligible": true,
+          "prompt_tokens": 19,
+          "completion_tokens": 25,
+          "cost_usd": 1.785e-05,
+          "always_frontier_cost_usd": 0.0002975,
+          "quality": 31.67
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 68.90148499951465,
+          "routing_ms": 1.744,
+          "routing_eligible": true,
+          "prompt_tokens": 19,
+          "completion_tokens": 25,
+          "cost_usd": 1.785e-05,
+          "always_frontier_cost_usd": 0.0002975,
+          "quality": 31.67
+        }
+      }
+    },
+    {
+      "id": "b029",
+      "domain": "math",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.24919300003967,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 12,
+          "completion_tokens": 51,
+          "cost_usd": 0.00054,
+          "always_frontier_cost_usd": 0.00054,
+          "quality": 51.0
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 65.7416159992863,
+          "routing_ms": 0.462,
+          "routing_eligible": true,
+          "prompt_tokens": 12,
+          "completion_tokens": 23,
+          "cost_usd": 1.5599999999999996e-05,
+          "always_frontier_cost_usd": 0.00026,
+          "quality": 38.0
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 66.50478499977908,
+          "routing_ms": 0.616,
+          "routing_eligible": true,
+          "prompt_tokens": 12,
+          "completion_tokens": 23,
+          "cost_usd": 1.5599999999999996e-05,
+          "always_frontier_cost_usd": 0.00026,
+          "quality": 38.0
+        }
+      }
+    },
+    {
+      "id": "b030",
+      "domain": "math",
+      "cache_group": "g07",
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 245.22654399879684,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 17,
+          "completion_tokens": 50,
+          "cost_usd": 0.0005425,
+          "always_frontier_cost_usd": 0.0005425,
+          "quality": 43.33
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 247.33624200052873,
+          "routing_ms": 0.716,
+          "routing_eligible": true,
+          "prompt_tokens": 17,
+          "completion_tokens": 50,
+          "cost_usd": 0.0005425,
+          "always_frontier_cost_usd": 0.0005425,
+          "quality": 43.33
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 248.2099520002521,
+          "routing_ms": 1.068,
+          "routing_eligible": true,
+          "prompt_tokens": 17,
+          "completion_tokens": 50,
+          "cost_usd": 0.0005425,
+          "always_frontier_cost_usd": 0.0005425,
+          "quality": 43.33
+        }
+      }
+    },
+    {
+      "id": "b031",
+      "domain": "math",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 247.38787000023876,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 16,
+          "completion_tokens": 55,
+          "cost_usd": 0.00059,
+          "always_frontier_cost_usd": 0.00059,
+          "quality": 34.33
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 249.1541800009145,
+          "routing_ms": 0.541,
+          "routing_eligible": true,
+          "prompt_tokens": 16,
+          "completion_tokens": 55,
+          "cost_usd": 0.00059,
+          "always_frontier_cost_usd": 0.00059,
+          "quality": 34.33
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 249.89994399948046,
+          "routing_ms": 1.032,
+          "routing_eligible": true,
+          "prompt_tokens": 16,
+          "completion_tokens": 55,
+          "cost_usd": 0.00059,
+          "always_frontier_cost_usd": 0.00059,
+          "quality": 34.33
+        }
+      }
+    },
+    {
+      "id": "b032",
+      "domain": "math",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.5308629998617,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 16,
+          "completion_tokens": 60,
+          "cost_usd": 0.00064,
+          "always_frontier_cost_usd": 0.00064,
+          "quality": 46.5
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 248.81651299983787,
+          "routing_ms": 1.056,
+          "routing_eligible": true,
+          "prompt_tokens": 16,
+          "completion_tokens": 60,
+          "cost_usd": 0.00064,
+          "always_frontier_cost_usd": 0.00064,
+          "quality": 46.5
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 249.41782399946533,
+          "routing_ms": 0.912,
+          "routing_eligible": true,
+          "prompt_tokens": 16,
+          "completion_tokens": 60,
+          "cost_usd": 0.00064,
+          "always_frontier_cost_usd": 0.00064,
+          "quality": 46.5
+        }
+      }
+    },
+    {
+      "id": "b033",
+      "domain": "math",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.24869100080105,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 13,
+          "completion_tokens": 56,
+          "cost_usd": 0.0005925,
+          "always_frontier_cost_usd": 0.0005925,
+          "quality": 50.5
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 246.71268600104668,
+          "routing_ms": 0.499,
+          "routing_eligible": true,
+          "prompt_tokens": 13,
+          "completion_tokens": 56,
+          "cost_usd": 0.0005925,
+          "always_frontier_cost_usd": 0.0005925,
+          "quality": 50.5
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 247.55009100044845,
+          "routing_ms": 0.903,
+          "routing_eligible": true,
+          "prompt_tokens": 13,
+          "completion_tokens": 56,
+          "cost_usd": 0.0005925,
+          "always_frontier_cost_usd": 0.0005925,
+          "quality": 50.5
+        }
+      }
+    },
+    {
+      "id": "b034",
+      "domain": "math",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.64276300063648,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 25,
+          "completion_tokens": 54,
+          "cost_usd": 0.0006025,
+          "always_frontier_cost_usd": 0.0006025,
+          "quality": 47.67
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 248.54223399961484,
+          "routing_ms": 0.657,
+          "routing_eligible": true,
+          "prompt_tokens": 25,
+          "completion_tokens": 54,
+          "cost_usd": 0.0006025,
+          "always_frontier_cost_usd": 0.0006025,
+          "quality": 47.67
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 249.65778700061492,
+          "routing_ms": 1.113,
+          "routing_eligible": true,
+          "prompt_tokens": 25,
+          "completion_tokens": 54,
+          "cost_usd": 0.0006025,
+          "always_frontier_cost_usd": 0.0006025,
+          "quality": 47.67
+        }
+      }
+    },
+    {
+      "id": "b035",
+      "domain": "math",
+      "cache_group": "g08",
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 245.86298299982445,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 23,
+          "completion_tokens": 61,
+          "cost_usd": 0.0006675,
+          "always_frontier_cost_usd": 0.0006675,
+          "quality": 44.0
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 247.72396899970772,
+          "routing_ms": 1.035,
+          "routing_eligible": true,
+          "prompt_tokens": 23,
+          "completion_tokens": 61,
+          "cost_usd": 0.0006675,
+          "always_frontier_cost_usd": 0.0006675,
+          "quality": 44.0
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 248.32668199996988,
+          "routing_ms": 1.284,
+          "routing_eligible": true,
+          "prompt_tokens": 23,
+          "completion_tokens": 61,
+          "cost_usd": 0.0006675,
+          "always_frontier_cost_usd": 0.0006675,
+          "quality": 44.0
+        }
+      }
+    },
+    {
+      "id": "b036",
+      "domain": "math",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.88807599886786,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 14,
+          "completion_tokens": 57,
+          "cost_usd": 0.000605,
+          "always_frontier_cost_usd": 0.000605,
+          "quality": 30.0
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 247.0869179996953,
+          "routing_ms": 0.462,
+          "routing_eligible": true,
+          "prompt_tokens": 14,
+          "completion_tokens": 57,
+          "cost_usd": 0.000605,
+          "always_frontier_cost_usd": 0.000605,
+          "quality": 30.0
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 248.02965200069593,
+          "routing_ms": 1.149,
+          "routing_eligible": true,
+          "prompt_tokens": 14,
+          "completion_tokens": 57,
+          "cost_usd": 0.000605,
+          "always_frontier_cost_usd": 0.000605,
+          "quality": 30.0
+        }
+      }
+    },
+    {
+      "id": "b037",
+      "domain": "math",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 247.72062599913625,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 17,
+          "completion_tokens": 60,
+          "cost_usd": 0.0006425,
+          "always_frontier_cost_usd": 0.0006425,
+          "quality": 47.33
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 246.63612800031842,
+          "routing_ms": 0.545,
+          "routing_eligible": true,
+          "prompt_tokens": 17,
+          "completion_tokens": 60,
+          "cost_usd": 0.0006425,
+          "always_frontier_cost_usd": 0.0006425,
+          "quality": 47.33
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 248.47384900022007,
+          "routing_ms": 1.191,
+          "routing_eligible": true,
+          "prompt_tokens": 17,
+          "completion_tokens": 60,
+          "cost_usd": 0.0006425,
+          "always_frontier_cost_usd": 0.0006425,
+          "quality": 47.33
+        }
+      }
+    },
+    {
+      "id": "b038",
+      "domain": "math",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 249.32697499934875,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 11,
+          "completion_tokens": 48,
+          "cost_usd": 0.0005075,
+          "always_frontier_cost_usd": 0.0005075,
+          "quality": 40.0
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 246.35732600108895,
+          "routing_ms": 0.532,
+          "routing_eligible": true,
+          "prompt_tokens": 11,
+          "completion_tokens": 48,
+          "cost_usd": 0.0005075,
+          "always_frontier_cost_usd": 0.0005075,
+          "quality": 40.0
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 247.91719899985765,
+          "routing_ms": 0.662,
+          "routing_eligible": true,
+          "prompt_tokens": 11,
+          "completion_tokens": 48,
+          "cost_usd": 0.0005075,
+          "always_frontier_cost_usd": 0.0005075,
+          "quality": 40.0
+        }
+      }
+    },
+    {
+      "id": "b039",
+      "domain": "math",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 248.39004800014663,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 20,
+          "completion_tokens": 59,
+          "cost_usd": 0.00064,
+          "always_frontier_cost_usd": 0.00064,
+          "quality": 42.0
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 65.9276869992027,
+          "routing_ms": 0.637,
+          "routing_eligible": true,
+          "prompt_tokens": 20,
+          "completion_tokens": 24,
+          "cost_usd": 1.74e-05,
+          "always_frontier_cost_usd": 0.00029,
+          "quality": 29.0
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 67.3822589997144,
+          "routing_ms": 1.199,
+          "routing_eligible": true,
+          "prompt_tokens": 20,
+          "completion_tokens": 24,
+          "cost_usd": 1.74e-05,
+          "always_frontier_cost_usd": 0.00029,
+          "quality": 29.0
+        }
+      }
+    },
+    {
+      "id": "b040",
+      "domain": "math",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 244.95077099891205,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 17,
+          "completion_tokens": 60,
+          "cost_usd": 0.0006425,
+          "always_frontier_cost_usd": 0.0006425,
+          "quality": 43.83
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 248.59542899866938,
+          "routing_ms": 0.48,
+          "routing_eligible": true,
+          "prompt_tokens": 17,
+          "completion_tokens": 60,
+          "cost_usd": 0.0006425,
+          "always_frontier_cost_usd": 0.0006425,
+          "quality": 43.83
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 245.84304400013934,
+          "routing_ms": 0.818,
+          "routing_eligible": true,
+          "prompt_tokens": 17,
+          "completion_tokens": 60,
+          "cost_usd": 0.0006425,
+          "always_frontier_cost_usd": 0.0006425,
+          "quality": 43.83
+        }
+      }
+    },
+    {
+      "id": "b041",
+      "domain": "coding",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 247.54374000076496,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 17,
+          "completion_tokens": 77,
+          "cost_usd": 0.0008125,
+          "always_frontier_cost_usd": 0.0008125,
+          "quality": 56.17
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 67.31607500114478,
+          "routing_ms": 1.185,
+          "routing_eligible": true,
+          "prompt_tokens": 17,
+          "completion_tokens": 29,
+          "cost_usd": 1.995e-05,
+          "always_frontier_cost_usd": 0.0003325,
+          "quality": 43.17
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 66.63714400019671,
+          "routing_ms": 0.774,
+          "routing_eligible": true,
+          "prompt_tokens": 17,
+          "completion_tokens": 29,
+          "cost_usd": 1.995e-05,
+          "always_frontier_cost_usd": 0.0003325,
+          "quality": 43.17
+        }
+      }
+    },
+    {
+      "id": "b042",
+      "domain": "coding",
+      "cache_group": "g09",
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 247.10468200100877,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 21,
+          "completion_tokens": 77,
+          "cost_usd": 0.0008225,
+          "always_frontier_cost_usd": 0.0008225,
+          "quality": 43.53
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 247.82284100001561,
+          "routing_ms": 0.574,
+          "routing_eligible": true,
+          "prompt_tokens": 21,
+          "completion_tokens": 77,
+          "cost_usd": 0.0008225,
+          "always_frontier_cost_usd": 0.0008225,
+          "quality": 43.53
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 246.73560699920927,
+          "routing_ms": 1.316,
+          "routing_eligible": true,
+          "prompt_tokens": 21,
+          "completion_tokens": 77,
+          "cost_usd": 0.0008225,
+          "always_frontier_cost_usd": 0.0008225,
+          "quality": 43.53
+        }
+      }
+    },
+    {
+      "id": "b043",
+      "domain": "coding",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 247.24599799992575,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 17,
+          "completion_tokens": 77,
+          "cost_usd": 0.0008125,
+          "always_frontier_cost_usd": 0.0008125,
+          "quality": 47.52
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 67.96219399984693,
+          "routing_ms": 0.652,
+          "routing_eligible": true,
+          "prompt_tokens": 17,
+          "completion_tokens": 29,
+          "cost_usd": 1.995e-05,
+          "always_frontier_cost_usd": 0.0003325,
+          "quality": 31.19
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 69.52543099941977,
+          "routing_ms": 1.55,
+          "routing_eligible": true,
+          "prompt_tokens": 17,
+          "completion_tokens": 29,
+          "cost_usd": 1.995e-05,
+          "always_frontier_cost_usd": 0.0003325,
+          "quality": 31.19
+        }
+      }
+    },
+    {
+      "id": "b044",
+      "domain": "coding",
+      "cache_group": "g10",
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 248.30164999912085,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 21,
+          "completion_tokens": 78,
+          "cost_usd": 0.0008325,
+          "always_frontier_cost_usd": 0.0008325,
+          "quality": 46.92
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 248.35682500088296,
+          "routing_ms": 0.954,
+          "routing_eligible": true,
+          "prompt_tokens": 21,
+          "completion_tokens": 78,
+          "cost_usd": 0.0008325,
+          "always_frontier_cost_usd": 0.0008325,
+          "quality": 46.92
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 248.98928799848363,
+          "routing_ms": 1.237,
+          "routing_eligible": true,
+          "prompt_tokens": 21,
+          "completion_tokens": 78,
+          "cost_usd": 0.0008325,
+          "always_frontier_cost_usd": 0.0008325,
+          "quality": 46.92
+        }
+      }
+    },
+    {
+      "id": "b045",
+      "domain": "coding",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 252.101431000483,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 24,
+          "completion_tokens": 75,
+          "cost_usd": 0.00081,
+          "always_frontier_cost_usd": 0.00081,
+          "quality": 46.85
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 249.45910899987211,
+          "routing_ms": 0.742,
+          "routing_eligible": true,
+          "prompt_tokens": 24,
+          "completion_tokens": 75,
+          "cost_usd": 0.00081,
+          "always_frontier_cost_usd": 0.00081,
+          "quality": 46.85
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 250.54928999998083,
+          "routing_ms": 0.935,
+          "routing_eligible": true,
+          "prompt_tokens": 24,
+          "completion_tokens": 75,
+          "cost_usd": 0.00081,
+          "always_frontier_cost_usd": 0.00081,
+          "quality": 46.85
+        }
+      }
+    },
+    {
+      "id": "b046",
+      "domain": "coding",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 245.3041300013865,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 21,
+          "completion_tokens": 63,
+          "cost_usd": 0.0006825,
+          "always_frontier_cost_usd": 0.0006825,
+          "quality": 50.04
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 68.08126599935349,
+          "routing_ms": 0.652,
+          "routing_eligible": true,
+          "prompt_tokens": 21,
+          "completion_tokens": 28,
+          "cost_usd": 1.995e-05,
+          "always_frontier_cost_usd": 0.0003325,
+          "quality": 30.79
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 70.17717099915899,
+          "routing_ms": 1.816,
+          "routing_eligible": true,
+          "prompt_tokens": 21,
+          "completion_tokens": 28,
+          "cost_usd": 1.995e-05,
+          "always_frontier_cost_usd": 0.0003325,
+          "quality": 30.79
+        }
+      }
+    },
+    {
+      "id": "b047",
+      "domain": "coding",
+      "cache_group": "g12",
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 247.51345699951344,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 28,
+          "completion_tokens": 142,
+          "cost_usd": 0.00149,
+          "always_frontier_cost_usd": 0.00149,
+          "quality": 65.0
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 247.20264299867267,
+          "routing_ms": 0.704,
+          "routing_eligible": true,
+          "prompt_tokens": 28,
+          "completion_tokens": 142,
+          "cost_usd": 0.00149,
+          "always_frontier_cost_usd": 0.00149,
+          "quality": 65.0
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 249.0431210007955,
+          "routing_ms": 1.545,
+          "routing_eligible": true,
+          "prompt_tokens": 28,
+          "completion_tokens": 142,
+          "cost_usd": 0.00149,
+          "always_frontier_cost_usd": 0.00149,
+          "quality": 65.0
+        }
+      }
+    },
+    {
+      "id": "b048",
+      "domain": "coding",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 248.0958849992021,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 20,
+          "completion_tokens": 61,
+          "cost_usd": 0.00066,
+          "always_frontier_cost_usd": 0.00066,
+          "quality": 50.31
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 248.7425079998502,
+          "routing_ms": 1.492,
+          "routing_eligible": true,
+          "prompt_tokens": 20,
+          "completion_tokens": 61,
+          "cost_usd": 0.00066,
+          "always_frontier_cost_usd": 0.00066,
+          "quality": 50.31
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 250.07351399835898,
+          "routing_ms": 2.405,
+          "routing_eligible": true,
+          "prompt_tokens": 20,
+          "completion_tokens": 61,
+          "cost_usd": 0.00066,
+          "always_frontier_cost_usd": 0.00066,
+          "quality": 50.31
+        }
+      }
+    },
+    {
+      "id": "b049",
+      "domain": "coding",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 245.99852499886765,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 19,
+          "completion_tokens": 63,
+          "cost_usd": 0.0006775,
+          "always_frontier_cost_usd": 0.0006775,
+          "quality": 46.5
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 248.91321799987054,
+          "routing_ms": 0.58,
+          "routing_eligible": true,
+          "prompt_tokens": 19,
+          "completion_tokens": 63,
+          "cost_usd": 0.0006775,
+          "always_frontier_cost_usd": 0.0006775,
+          "quality": 46.5
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 249.68377799996233,
+          "routing_ms": 1.843,
+          "routing_eligible": true,
+          "prompt_tokens": 19,
+          "completion_tokens": 63,
+          "cost_usd": 0.0006775,
+          "always_frontier_cost_usd": 0.0006775,
+          "quality": 46.5
+        }
+      }
+    },
+    {
+      "id": "b050",
+      "domain": "coding",
+      "cache_group": "g11",
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.39991200092481,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 20,
+          "completion_tokens": 78,
+          "cost_usd": 0.00083,
+          "always_frontier_cost_usd": 0.00083,
+          "quality": 43.5
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 248.1646689993795,
+          "routing_ms": 0.647,
+          "routing_eligible": true,
+          "prompt_tokens": 20,
+          "completion_tokens": 78,
+          "cost_usd": 0.00083,
+          "always_frontier_cost_usd": 0.00083,
+          "quality": 43.5
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 247.83889799982717,
+          "routing_ms": 1.243,
+          "routing_eligible": true,
+          "prompt_tokens": 20,
+          "completion_tokens": 78,
+          "cost_usd": 0.00083,
+          "always_frontier_cost_usd": 0.00083,
+          "quality": 43.5
+        }
+      }
+    },
+    {
+      "id": "b051",
+      "domain": "coding",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 245.60601500161283,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 11,
+          "completion_tokens": 71,
+          "cost_usd": 0.0007375,
+          "always_frontier_cost_usd": 0.0007375,
+          "quality": 43.58
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 65.96480799998972,
+          "routing_ms": 0.388,
+          "routing_eligible": true,
+          "prompt_tokens": 11,
+          "completion_tokens": 23,
+          "cost_usd": 1.545e-05,
+          "always_frontier_cost_usd": 0.0002575,
+          "quality": 30.71
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 67.31955099894549,
+          "routing_ms": 0.665,
+          "routing_eligible": true,
+          "prompt_tokens": 11,
+          "completion_tokens": 23,
+          "cost_usd": 1.545e-05,
+          "always_frontier_cost_usd": 0.0002575,
+          "quality": 30.71
+        }
+      }
+    },
+    {
+      "id": "b052",
+      "domain": "coding",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 247.049847001108,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 14,
+          "completion_tokens": 58,
+          "cost_usd": 0.000615,
+          "always_frontier_cost_usd": 0.000615,
+          "quality": 45.14
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 66.98647499979415,
+          "routing_ms": 1.052,
+          "routing_eligible": true,
+          "prompt_tokens": 14,
+          "completion_tokens": 23,
+          "cost_usd": 1.59e-05,
+          "always_frontier_cost_usd": 0.000265,
+          "quality": 32.29
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 67.77893800062884,
+          "routing_ms": 0.906,
+          "routing_eligible": true,
+          "prompt_tokens": 14,
+          "completion_tokens": 23,
+          "cost_usd": 1.59e-05,
+          "always_frontier_cost_usd": 0.000265,
+          "quality": 32.29
+        }
+      }
+    },
+    {
+      "id": "b053",
+      "domain": "coding",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 248.1973169997218,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 20,
+          "completion_tokens": 77,
+          "cost_usd": 0.00082,
+          "always_frontier_cost_usd": 0.00082,
+          "quality": 46.0
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 249.02891899910173,
+          "routing_ms": 0.645,
+          "routing_eligible": true,
+          "prompt_tokens": 20,
+          "completion_tokens": 77,
+          "cost_usd": 0.00082,
+          "always_frontier_cost_usd": 0.00082,
+          "quality": 46.0
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 247.77356400045392,
+          "routing_ms": 1.147,
+          "routing_eligible": true,
+          "prompt_tokens": 20,
+          "completion_tokens": 77,
+          "cost_usd": 0.00082,
+          "always_frontier_cost_usd": 0.00082,
+          "quality": 46.0
+        }
+      }
+    },
+    {
+      "id": "b054",
+      "domain": "coding",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 248.96999500015227,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 25,
+          "completion_tokens": 77,
+          "cost_usd": 0.0008325,
+          "always_frontier_cost_usd": 0.0008325,
+          "quality": 43.33
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 247.78774599872122,
+          "routing_ms": 0.919,
+          "routing_eligible": true,
+          "prompt_tokens": 25,
+          "completion_tokens": 77,
+          "cost_usd": 0.0008325,
+          "always_frontier_cost_usd": 0.0008325,
+          "quality": 43.33
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 247.07166999905894,
+          "routing_ms": 0.979,
+          "routing_eligible": true,
+          "prompt_tokens": 25,
+          "completion_tokens": 77,
+          "cost_usd": 0.0008325,
+          "always_frontier_cost_usd": 0.0008325,
+          "quality": 43.33
+        }
+      }
+    },
+    {
+      "id": "b055",
+      "domain": "coding",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 248.72465199950966,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 18,
+          "completion_tokens": 78,
+          "cost_usd": 0.000825,
+          "always_frontier_cost_usd": 0.000825,
+          "quality": 55.2
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 248.16320900026767,
+          "routing_ms": 0.741,
+          "routing_eligible": true,
+          "prompt_tokens": 18,
+          "completion_tokens": 78,
+          "cost_usd": 0.000825,
+          "always_frontier_cost_usd": 0.000825,
+          "quality": 55.2
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 251.55462700058706,
+          "routing_ms": 1.143,
+          "routing_eligible": true,
+          "prompt_tokens": 18,
+          "completion_tokens": 78,
+          "cost_usd": 0.000825,
+          "always_frontier_cost_usd": 0.000825,
+          "quality": 55.2
+        }
+      }
+    },
+    {
+      "id": "b056",
+      "domain": "coding",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 250.9581550002622,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 19,
+          "completion_tokens": 76,
+          "cost_usd": 0.0008075,
+          "always_frontier_cost_usd": 0.0008075,
+          "quality": 40.31
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 247.8919870009122,
+          "routing_ms": 0.653,
+          "routing_eligible": true,
+          "prompt_tokens": 19,
+          "completion_tokens": 76,
+          "cost_usd": 0.0008075,
+          "always_frontier_cost_usd": 0.0008075,
+          "quality": 40.31
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 251.05802299913194,
+          "routing_ms": 2.571,
+          "routing_eligible": true,
+          "prompt_tokens": 19,
+          "completion_tokens": 76,
+          "cost_usd": 0.0008075,
+          "always_frontier_cost_usd": 0.0008075,
+          "quality": 40.31
+        }
+      }
+    },
+    {
+      "id": "b057",
+      "domain": "coding",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.2729099988792,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 22,
+          "completion_tokens": 75,
+          "cost_usd": 0.000805,
+          "always_frontier_cost_usd": 0.000805,
+          "quality": 63.67
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 249.00796099973377,
+          "routing_ms": 0.757,
+          "routing_eligible": true,
+          "prompt_tokens": 22,
+          "completion_tokens": 75,
+          "cost_usd": 0.000805,
+          "always_frontier_cost_usd": 0.000805,
+          "quality": 63.67
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 248.5727749990474,
+          "routing_ms": 1.299,
+          "routing_eligible": true,
+          "prompt_tokens": 22,
+          "completion_tokens": 75,
+          "cost_usd": 0.000805,
+          "always_frontier_cost_usd": 0.000805,
+          "quality": 63.67
+        }
+      }
+    },
+    {
+      "id": "b058",
+      "domain": "coding",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.7245619991445,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 21,
+          "completion_tokens": 77,
+          "cost_usd": 0.0008225,
+          "always_frontier_cost_usd": 0.0008225,
+          "quality": 58.73
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 249.2452799997409,
+          "routing_ms": 0.692,
+          "routing_eligible": true,
+          "prompt_tokens": 21,
+          "completion_tokens": 77,
+          "cost_usd": 0.0008225,
+          "always_frontier_cost_usd": 0.0008225,
+          "quality": 58.73
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 251.10529199992015,
+          "routing_ms": 2.714,
+          "routing_eligible": true,
+          "prompt_tokens": 21,
+          "completion_tokens": 77,
+          "cost_usd": 0.0008225,
+          "always_frontier_cost_usd": 0.0008225,
+          "quality": 58.73
+        }
+      }
+    },
+    {
+      "id": "b059",
+      "domain": "coding",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 244.40344399954483,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 16,
+          "completion_tokens": 62,
+          "cost_usd": 0.00066,
+          "always_frontier_cost_usd": 0.00066,
+          "quality": 46.31
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 69.786946000022,
+          "routing_ms": 0.503,
+          "routing_eligible": true,
+          "prompt_tokens": 16,
+          "completion_tokens": 26,
+          "cost_usd": 1.8e-05,
+          "always_frontier_cost_usd": 0.0003,
+          "quality": 33.31
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 69.73509800081956,
+          "routing_ms": 2.509,
+          "routing_eligible": true,
+          "prompt_tokens": 16,
+          "completion_tokens": 26,
+          "cost_usd": 1.8e-05,
+          "always_frontier_cost_usd": 0.0003,
+          "quality": 33.31
+        }
+      }
+    },
+    {
+      "id": "b060",
+      "domain": "coding",
+      "cache_group": "g13",
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.56584299918904,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 19,
+          "completion_tokens": 62,
+          "cost_usd": 0.0006675,
+          "always_frontier_cost_usd": 0.0006675,
+          "quality": 46.46
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 247.8146140001627,
+          "routing_ms": 0.611,
+          "routing_eligible": true,
+          "prompt_tokens": 19,
+          "completion_tokens": 62,
+          "cost_usd": 0.0006675,
+          "always_frontier_cost_usd": 0.0006675,
+          "quality": 46.46
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 253.67847200141114,
+          "routing_ms": 3.306,
+          "routing_eligible": true,
+          "prompt_tokens": 19,
+          "completion_tokens": 62,
+          "cost_usd": 0.0006675,
+          "always_frontier_cost_usd": 0.0006675,
+          "quality": 46.46
+        }
+      }
+    },
+    {
+      "id": "b061",
+      "domain": "writing",
+      "cache_group": "g14",
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 245.00086099942564,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 13,
+          "completion_tokens": 46,
+          "cost_usd": 0.0004925,
+          "always_frontier_cost_usd": 0.0004925,
+          "quality": 75.5
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 67.17768400085333,
+          "routing_ms": 0.599,
+          "routing_eligible": true,
+          "prompt_tokens": 13,
+          "completion_tokens": 21,
+          "cost_usd": 1.455e-05,
+          "always_frontier_cost_usd": 0.0002425,
+          "quality": 75.25
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 71.4960980003525,
+          "routing_ms": 3.175,
+          "routing_eligible": true,
+          "prompt_tokens": 13,
+          "completion_tokens": 21,
+          "cost_usd": 1.455e-05,
+          "always_frontier_cost_usd": 0.0002425,
+          "quality": 75.25
+        }
+      }
+    },
+    {
+      "id": "b062",
+      "domain": "writing",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.78989499989257,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 24,
+          "completion_tokens": 64,
+          "cost_usd": 0.0007,
+          "always_frontier_cost_usd": 0.0007,
+          "quality": 80.67
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 246.48255200008862,
+          "routing_ms": 0.652,
+          "routing_eligible": true,
+          "prompt_tokens": 24,
+          "completion_tokens": 64,
+          "cost_usd": 0.0007,
+          "always_frontier_cost_usd": 0.0007,
+          "quality": 80.67
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 252.00718800078903,
+          "routing_ms": 2.989,
+          "routing_eligible": true,
+          "prompt_tokens": 24,
+          "completion_tokens": 64,
+          "cost_usd": 0.0007,
+          "always_frontier_cost_usd": 0.0007,
+          "quality": 80.67
+        }
+      }
+    },
+    {
+      "id": "b063",
+      "domain": "writing",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.51155999890761,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 20,
+          "completion_tokens": 47,
+          "cost_usd": 0.00052,
+          "always_frontier_cost_usd": 0.00052,
+          "quality": 46.85
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 274.0126370008511,
+          "routing_ms": 0.737,
+          "routing_eligible": true,
+          "prompt_tokens": 20,
+          "completion_tokens": 47,
+          "cost_usd": 0.00052,
+          "always_frontier_cost_usd": 0.00052,
+          "quality": 46.85
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 248.2604020005965,
+          "routing_ms": 1.124,
+          "routing_eligible": true,
+          "prompt_tokens": 20,
+          "completion_tokens": 47,
+          "cost_usd": 0.00052,
+          "always_frontier_cost_usd": 0.00052,
+          "quality": 46.85
+        }
+      }
+    },
+    {
+      "id": "b064",
+      "domain": "writing",
+      "cache_group": "g15",
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.94789299974218,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 20,
+          "completion_tokens": 49,
+          "cost_usd": 0.00054,
+          "always_frontier_cost_usd": 0.00054,
+          "quality": 43.52
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 246.7380720008805,
+          "routing_ms": 0.596,
+          "routing_eligible": true,
+          "prompt_tokens": 20,
+          "completion_tokens": 49,
+          "cost_usd": 0.00054,
+          "always_frontier_cost_usd": 0.00054,
+          "quality": 43.52
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 248.97603200042795,
+          "routing_ms": 0.966,
+          "routing_eligible": true,
+          "prompt_tokens": 20,
+          "completion_tokens": 49,
+          "cost_usd": 0.00054,
+          "always_frontier_cost_usd": 0.00054,
+          "quality": 43.52
+        }
+      }
+    },
+    {
+      "id": "b065",
+      "domain": "writing",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.88055199840164,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 24,
+          "completion_tokens": 47,
+          "cost_usd": 0.00053,
+          "always_frontier_cost_usd": 0.00053,
+          "quality": 43.33
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 248.33507299990742,
+          "routing_ms": 0.663,
+          "routing_eligible": true,
+          "prompt_tokens": 24,
+          "completion_tokens": 47,
+          "cost_usd": 0.00053,
+          "always_frontier_cost_usd": 0.00053,
+          "quality": 43.33
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 249.83002399858378,
+          "routing_ms": 1.267,
+          "routing_eligible": true,
+          "prompt_tokens": 24,
+          "completion_tokens": 47,
+          "cost_usd": 0.00053,
+          "always_frontier_cost_usd": 0.00053,
+          "quality": 43.33
+        }
+      }
+    },
+    {
+      "id": "b066",
+      "domain": "writing",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 304.0157739997085,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 21,
+          "completion_tokens": 48,
+          "cost_usd": 0.0005325,
+          "always_frontier_cost_usd": 0.0005325,
+          "quality": 43.48
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 248.920136000379,
+          "routing_ms": 1.198,
+          "routing_eligible": true,
+          "prompt_tokens": 21,
+          "completion_tokens": 48,
+          "cost_usd": 0.0005325,
+          "always_frontier_cost_usd": 0.0005325,
+          "quality": 43.48
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 252.68189400048868,
+          "routing_ms": 2.905,
+          "routing_eligible": true,
+          "prompt_tokens": 21,
+          "completion_tokens": 48,
+          "cost_usd": 0.0005325,
+          "always_frontier_cost_usd": 0.0005325,
+          "quality": 43.48
+        }
+      }
+    },
+    {
+      "id": "b067",
+      "domain": "writing",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.30132899983437,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 20,
+          "completion_tokens": 47,
+          "cost_usd": 0.00052,
+          "always_frontier_cost_usd": 0.00052,
+          "quality": 43.7
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 247.92975899981684,
+          "routing_ms": 1.193,
+          "routing_eligible": true,
+          "prompt_tokens": 20,
+          "completion_tokens": 47,
+          "cost_usd": 0.00052,
+          "always_frontier_cost_usd": 0.00052,
+          "quality": 43.7
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 255.2213330000086,
+          "routing_ms": 3.94,
+          "routing_eligible": true,
+          "prompt_tokens": 20,
+          "completion_tokens": 47,
+          "cost_usd": 0.00052,
+          "always_frontier_cost_usd": 0.00052,
+          "quality": 43.7
+        }
+      }
+    },
+    {
+      "id": "b068",
+      "domain": "writing",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.90604799980065,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 21,
+          "completion_tokens": 46,
+          "cost_usd": 0.0005125,
+          "always_frontier_cost_usd": 0.0005125,
+          "quality": 56.33
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 248.22625100023288,
+          "routing_ms": 0.809,
+          "routing_eligible": true,
+          "prompt_tokens": 21,
+          "completion_tokens": 46,
+          "cost_usd": 0.0005125,
+          "always_frontier_cost_usd": 0.0005125,
+          "quality": 56.33
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 255.90857799943478,
+          "routing_ms": 2.607,
+          "routing_eligible": true,
+          "prompt_tokens": 21,
+          "completion_tokens": 46,
+          "cost_usd": 0.0005125,
+          "always_frontier_cost_usd": 0.0005125,
+          "quality": 56.33
+        }
+      }
+    },
+    {
+      "id": "b069",
+      "domain": "writing",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 245.16716899961466,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 22,
+          "completion_tokens": 48,
+          "cost_usd": 0.000535,
+          "always_frontier_cost_usd": 0.000535,
+          "quality": 76.95
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 249.37872499867808,
+          "routing_ms": 0.831,
+          "routing_eligible": true,
+          "prompt_tokens": 22,
+          "completion_tokens": 48,
+          "cost_usd": 0.000535,
+          "always_frontier_cost_usd": 0.000535,
+          "quality": 76.95
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 249.84136599960038,
+          "routing_ms": 1.063,
+          "routing_eligible": true,
+          "prompt_tokens": 22,
+          "completion_tokens": 48,
+          "cost_usd": 0.000535,
+          "always_frontier_cost_usd": 0.000535,
+          "quality": 76.95
+        }
+      }
+    },
+    {
+      "id": "b070",
+      "domain": "writing",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.01967700073146,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 21,
+          "completion_tokens": 47,
+          "cost_usd": 0.0005225,
+          "always_frontier_cost_usd": 0.0005225,
+          "quality": 68.83
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 249.01359700015746,
+          "routing_ms": 1.609,
+          "routing_eligible": true,
+          "prompt_tokens": 21,
+          "completion_tokens": 47,
+          "cost_usd": 0.0005225,
+          "always_frontier_cost_usd": 0.0005225,
+          "quality": 68.83
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 276.3119720002578,
+          "routing_ms": 3.094,
+          "routing_eligible": true,
+          "prompt_tokens": 21,
+          "completion_tokens": 47,
+          "cost_usd": 0.0005225,
+          "always_frontier_cost_usd": 0.0005225,
+          "quality": 68.83
+        }
+      }
+    },
+    {
+      "id": "b071",
+      "domain": "writing",
+      "cache_group": "g16",
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.26963900118426,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 22,
+          "completion_tokens": 46,
+          "cost_usd": 0.000515,
+          "always_frontier_cost_usd": 0.000515,
+          "quality": 43.56
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 248.77763199947367,
+          "routing_ms": 0.937,
+          "routing_eligible": true,
+          "prompt_tokens": 22,
+          "completion_tokens": 46,
+          "cost_usd": 0.000515,
+          "always_frontier_cost_usd": 0.000515,
+          "quality": 43.56
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 253.21806499960076,
+          "routing_ms": 2.934,
+          "routing_eligible": true,
+          "prompt_tokens": 22,
+          "completion_tokens": 46,
+          "cost_usd": 0.000515,
+          "always_frontier_cost_usd": 0.000515,
+          "quality": 43.56
+        }
+      }
+    },
+    {
+      "id": "b072",
+      "domain": "writing",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 247.9902929990203,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 25,
+          "completion_tokens": 46,
+          "cost_usd": 0.0005225,
+          "always_frontier_cost_usd": 0.0005225,
+          "quality": 68.83
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 67.10276300145779,
+          "routing_ms": 0.941,
+          "routing_eligible": true,
+          "prompt_tokens": 25,
+          "completion_tokens": 21,
+          "cost_usd": 1.635e-05,
+          "always_frontier_cost_usd": 0.0002725,
+          "quality": 55.83
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 76.53698699868983,
+          "routing_ms": 4.417,
+          "routing_eligible": true,
+          "prompt_tokens": 25,
+          "completion_tokens": 21,
+          "cost_usd": 1.635e-05,
+          "always_frontier_cost_usd": 0.0002725,
+          "quality": 55.83
+        }
+      }
+    },
+    {
+      "id": "b073",
+      "domain": "writing",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 245.97429200002807,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 19,
+          "completion_tokens": 47,
+          "cost_usd": 0.0005175,
+          "always_frontier_cost_usd": 0.0005175,
+          "quality": 46.0
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 245.90869799976645,
+          "routing_ms": 0.518,
+          "routing_eligible": true,
+          "prompt_tokens": 19,
+          "completion_tokens": 47,
+          "cost_usd": 0.0005175,
+          "always_frontier_cost_usd": 0.0005175,
+          "quality": 46.0
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 250.40904900015448,
+          "routing_ms": 1.061,
+          "routing_eligible": true,
+          "prompt_tokens": 19,
+          "completion_tokens": 47,
+          "cost_usd": 0.0005175,
+          "always_frontier_cost_usd": 0.0005175,
+          "quality": 46.0
+        }
+      }
+    },
+    {
+      "id": "b074",
+      "domain": "writing",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 248.49709099908068,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 17,
+          "completion_tokens": 45,
+          "cost_usd": 0.0004925,
+          "always_frontier_cost_usd": 0.0004925,
+          "quality": 43.78
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 247.8003460000764,
+          "routing_ms": 0.611,
+          "routing_eligible": true,
+          "prompt_tokens": 17,
+          "completion_tokens": 45,
+          "cost_usd": 0.0004925,
+          "always_frontier_cost_usd": 0.0004925,
+          "quality": 43.78
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 254.56451600075525,
+          "routing_ms": 2.789,
+          "routing_eligible": true,
+          "prompt_tokens": 17,
+          "completion_tokens": 45,
+          "cost_usd": 0.0004925,
+          "always_frontier_cost_usd": 0.0004925,
+          "quality": 43.78
+        }
+      }
+    },
+    {
+      "id": "b075",
+      "domain": "writing",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 248.0362120004429,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 32,
+          "completion_tokens": 62,
+          "cost_usd": 0.0007,
+          "always_frontier_cost_usd": 0.0007,
+          "quality": 56.23
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 247.28744899948651,
+          "routing_ms": 0.853,
+          "routing_eligible": true,
+          "prompt_tokens": 32,
+          "completion_tokens": 62,
+          "cost_usd": 0.0007,
+          "always_frontier_cost_usd": 0.0007,
+          "quality": 56.23
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 252.43247599973984,
+          "routing_ms": 1.609,
+          "routing_eligible": true,
+          "prompt_tokens": 32,
+          "completion_tokens": 62,
+          "cost_usd": 0.0007,
+          "always_frontier_cost_usd": 0.0007,
+          "quality": 56.23
+        }
+      }
+    },
+    {
+      "id": "b076",
+      "domain": "reasoning",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 247.56827900091594,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 49,
+          "completion_tokens": 209,
+          "cost_usd": 0.0022125,
+          "always_frontier_cost_usd": 0.0022125,
+          "quality": 100.0
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 249.49523200120893,
+          "routing_ms": 1.744,
+          "routing_eligible": true,
+          "prompt_tokens": 49,
+          "completion_tokens": 209,
+          "cost_usd": 0.0022125,
+          "always_frontier_cost_usd": 0.0022125,
+          "quality": 100.0
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 257.38013699992734,
+          "routing_ms": 2.231,
+          "routing_eligible": true,
+          "prompt_tokens": 49,
+          "completion_tokens": 209,
+          "cost_usd": 0.0022125,
+          "always_frontier_cost_usd": 0.0022125,
+          "quality": 100.0
+        }
+      }
+    },
+    {
+      "id": "b077",
+      "domain": "reasoning",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.78378899989184,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 32,
+          "completion_tokens": 59,
+          "cost_usd": 0.00067,
+          "always_frontier_cost_usd": 0.00067,
+          "quality": 44.83
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 247.93670999861206,
+          "routing_ms": 0.789,
+          "routing_eligible": true,
+          "prompt_tokens": 32,
+          "completion_tokens": 59,
+          "cost_usd": 0.00067,
+          "always_frontier_cost_usd": 0.00067,
+          "quality": 44.83
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 251.1293539992039,
+          "routing_ms": 1.708,
+          "routing_eligible": true,
+          "prompt_tokens": 32,
+          "completion_tokens": 59,
+          "cost_usd": 0.00067,
+          "always_frontier_cost_usd": 0.00067,
+          "quality": 44.83
+        }
+      }
+    },
+    {
+      "id": "b078",
+      "domain": "reasoning",
+      "cache_group": "g17",
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.99008900097397,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 34,
+          "completion_tokens": 63,
+          "cost_usd": 0.000715,
+          "always_frontier_cost_usd": 0.000715,
+          "quality": 60.27
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 250.34013399999822,
+          "routing_ms": 0.788,
+          "routing_eligible": true,
+          "prompt_tokens": 34,
+          "completion_tokens": 63,
+          "cost_usd": 0.000715,
+          "always_frontier_cost_usd": 0.000715,
+          "quality": 60.27
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 254.1861469999276,
+          "routing_ms": 4.443,
+          "routing_eligible": true,
+          "prompt_tokens": 34,
+          "completion_tokens": 63,
+          "cost_usd": 0.000715,
+          "always_frontier_cost_usd": 0.000715,
+          "quality": 60.27
+        }
+      }
+    },
+    {
+      "id": "b079",
+      "domain": "reasoning",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.17184499948053,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 22,
+          "completion_tokens": 62,
+          "cost_usd": 0.000675,
+          "always_frontier_cost_usd": 0.000675,
+          "quality": 46.78
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 68.6942230004206,
+          "routing_ms": 0.734,
+          "routing_eligible": true,
+          "prompt_tokens": 22,
+          "completion_tokens": 27,
+          "cost_usd": 1.95e-05,
+          "always_frontier_cost_usd": 0.000325,
+          "quality": 30.33
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 67.32550199922116,
+          "routing_ms": 0.906,
+          "routing_eligible": true,
+          "prompt_tokens": 22,
+          "completion_tokens": 27,
+          "cost_usd": 1.95e-05,
+          "always_frontier_cost_usd": 0.000325,
+          "quality": 30.33
+        }
+      }
+    },
+    {
+      "id": "b080",
+      "domain": "reasoning",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.97668299995712,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 31,
+          "completion_tokens": 79,
+          "cost_usd": 0.0008675,
+          "always_frontier_cost_usd": 0.0008675,
+          "quality": 43.7
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 246.92781799967634,
+          "routing_ms": 0.756,
+          "routing_eligible": true,
+          "prompt_tokens": 31,
+          "completion_tokens": 79,
+          "cost_usd": 0.0008675,
+          "always_frontier_cost_usd": 0.0008675,
+          "quality": 43.7
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 257.4933149990102,
+          "routing_ms": 3.738,
+          "routing_eligible": true,
+          "prompt_tokens": 31,
+          "completion_tokens": 79,
+          "cost_usd": 0.0008675,
+          "always_frontier_cost_usd": 0.0008675,
+          "quality": 43.7
+        }
+      }
+    },
+    {
+      "id": "b081",
+      "domain": "reasoning",
+      "cache_group": "g18",
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 247.47859700073604,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 29,
+          "completion_tokens": 61,
+          "cost_usd": 0.0006825,
+          "always_frontier_cost_usd": 0.0006825,
+          "quality": 49.86
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 246.30347099991923,
+          "routing_ms": 0.672,
+          "routing_eligible": true,
+          "prompt_tokens": 29,
+          "completion_tokens": 61,
+          "cost_usd": 0.0006825,
+          "always_frontier_cost_usd": 0.0006825,
+          "quality": 49.86
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 257.55308699990564,
+          "routing_ms": 4.678,
+          "routing_eligible": true,
+          "prompt_tokens": 29,
+          "completion_tokens": 61,
+          "cost_usd": 0.0006825,
+          "always_frontier_cost_usd": 0.0006825,
+          "quality": 49.86
+        }
+      }
+    },
+    {
+      "id": "b082",
+      "domain": "reasoning",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.16863600022043,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 22,
+          "completion_tokens": 61,
+          "cost_usd": 0.000665,
+          "always_frontier_cost_usd": 0.000665,
+          "quality": 43.33
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 251.90640000073472,
+          "routing_ms": 0.73,
+          "routing_eligible": true,
+          "prompt_tokens": 22,
+          "completion_tokens": 61,
+          "cost_usd": 0.000665,
+          "always_frontier_cost_usd": 0.000665,
+          "quality": 43.33
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 249.27060200025153,
+          "routing_ms": 1.644,
+          "routing_eligible": true,
+          "prompt_tokens": 22,
+          "completion_tokens": 61,
+          "cost_usd": 0.000665,
+          "always_frontier_cost_usd": 0.000665,
+          "quality": 43.33
+        }
+      }
+    },
+    {
+      "id": "b083",
+      "domain": "reasoning",
+      "cache_group": "g19",
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 248.35657299991,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 32,
+          "completion_tokens": 61,
+          "cost_usd": 0.00069,
+          "always_frontier_cost_usd": 0.00069,
+          "quality": 55.08
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 252.78482700014138,
+          "routing_ms": 1.322,
+          "routing_eligible": true,
+          "prompt_tokens": 32,
+          "completion_tokens": 61,
+          "cost_usd": 0.00069,
+          "always_frontier_cost_usd": 0.00069,
+          "quality": 55.08
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 247.15830800050753,
+          "routing_ms": 1.332,
+          "routing_eligible": true,
+          "prompt_tokens": 32,
+          "completion_tokens": 61,
+          "cost_usd": 0.00069,
+          "always_frontier_cost_usd": 0.00069,
+          "quality": 55.08
+        }
+      }
+    },
+    {
+      "id": "b084",
+      "domain": "reasoning",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 250.5897740011278,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 27,
+          "completion_tokens": 62,
+          "cost_usd": 0.0006875,
+          "always_frontier_cost_usd": 0.0006875,
+          "quality": 43.43
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 248.37028100046155,
+          "routing_ms": 0.768,
+          "routing_eligible": true,
+          "prompt_tokens": 27,
+          "completion_tokens": 62,
+          "cost_usd": 0.0006875,
+          "always_frontier_cost_usd": 0.0006875,
+          "quality": 43.43
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 245.72396300027322,
+          "routing_ms": 1.029,
+          "routing_eligible": true,
+          "prompt_tokens": 27,
+          "completion_tokens": 62,
+          "cost_usd": 0.0006875,
+          "always_frontier_cost_usd": 0.0006875,
+          "quality": 43.43
+        }
+      }
+    },
+    {
+      "id": "b085",
+      "domain": "reasoning",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 249.04710900045757,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 20,
+          "completion_tokens": 76,
+          "cost_usd": 0.00081,
+          "always_frontier_cost_usd": 0.00081,
+          "quality": 43.52
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 246.68713699975342,
+          "routing_ms": 0.728,
+          "routing_eligible": true,
+          "prompt_tokens": 20,
+          "completion_tokens": 76,
+          "cost_usd": 0.00081,
+          "always_frontier_cost_usd": 0.00081,
+          "quality": 43.52
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 253.00530700042145,
+          "routing_ms": 4.013,
+          "routing_eligible": true,
+          "prompt_tokens": 20,
+          "completion_tokens": 76,
+          "cost_usd": 0.00081,
+          "always_frontier_cost_usd": 0.00081,
+          "quality": 43.52
+        }
+      }
+    },
+    {
+      "id": "b086",
+      "domain": "reasoning",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 248.6209559992858,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 37,
+          "completion_tokens": 62,
+          "cost_usd": 0.0007125,
+          "always_frontier_cost_usd": 0.0007125,
+          "quality": 60.17
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 247.9129710009147,
+          "routing_ms": 0.944,
+          "routing_eligible": true,
+          "prompt_tokens": 37,
+          "completion_tokens": 62,
+          "cost_usd": 0.0007125,
+          "always_frontier_cost_usd": 0.0007125,
+          "quality": 60.17
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 253.5292090014991,
+          "routing_ms": 3.967,
+          "routing_eligible": true,
+          "prompt_tokens": 37,
+          "completion_tokens": 62,
+          "cost_usd": 0.0007125,
+          "always_frontier_cost_usd": 0.0007125,
+          "quality": 60.17
+        }
+      }
+    },
+    {
+      "id": "b087",
+      "domain": "reasoning",
+      "cache_group": "g20",
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 250.8742270001676,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 27,
+          "completion_tokens": 65,
+          "cost_usd": 0.0007175,
+          "always_frontier_cost_usd": 0.0007175,
+          "quality": 43.67
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 247.78354699992633,
+          "routing_ms": 0.984,
+          "routing_eligible": true,
+          "prompt_tokens": 27,
+          "completion_tokens": 65,
+          "cost_usd": 0.0007175,
+          "always_frontier_cost_usd": 0.0007175,
+          "quality": 43.67
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 255.76647799971397,
+          "routing_ms": 4.548,
+          "routing_eligible": true,
+          "prompt_tokens": 27,
+          "completion_tokens": 65,
+          "cost_usd": 0.0007175,
+          "always_frontier_cost_usd": 0.0007175,
+          "quality": 43.67
+        }
+      }
+    },
+    {
+      "id": "b088",
+      "domain": "reasoning",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 248.302515999967,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 25,
+          "completion_tokens": 61,
+          "cost_usd": 0.0006725,
+          "always_frontier_cost_usd": 0.0006725,
+          "quality": 48.5
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 247.18629100061662,
+          "routing_ms": 0.753,
+          "routing_eligible": true,
+          "prompt_tokens": 25,
+          "completion_tokens": 61,
+          "cost_usd": 0.0006725,
+          "always_frontier_cost_usd": 0.0006725,
+          "quality": 48.5
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 254.14760499916156,
+          "routing_ms": 5.85,
+          "routing_eligible": true,
+          "prompt_tokens": 25,
+          "completion_tokens": 61,
+          "cost_usd": 0.0006725,
+          "always_frontier_cost_usd": 0.0006725,
+          "quality": 48.5
+        }
+      }
+    },
+    {
+      "id": "b089",
+      "domain": "reasoning",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.5452180003922,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 33,
+          "completion_tokens": 62,
+          "cost_usd": 0.0007025,
+          "always_frontier_cost_usd": 0.0007025,
+          "quality": 56.87
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 248.02682500012452,
+          "routing_ms": 1.443,
+          "routing_eligible": true,
+          "prompt_tokens": 33,
+          "completion_tokens": 62,
+          "cost_usd": 0.0007025,
+          "always_frontier_cost_usd": 0.0007025,
+          "quality": 56.87
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 252.72687599863275,
+          "routing_ms": 4.275,
+          "routing_eligible": true,
+          "prompt_tokens": 33,
+          "completion_tokens": 62,
+          "cost_usd": 0.0007025,
+          "always_frontier_cost_usd": 0.0007025,
+          "quality": 56.87
+        }
+      }
+    },
+    {
+      "id": "b090",
+      "domain": "reasoning",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 248.79442100063898,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 28,
+          "completion_tokens": 76,
+          "cost_usd": 0.00083,
+          "always_frontier_cost_usd": 0.00083,
+          "quality": 43.43
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 248.46569799956342,
+          "routing_ms": 1.17,
+          "routing_eligible": true,
+          "prompt_tokens": 28,
+          "completion_tokens": 76,
+          "cost_usd": 0.00083,
+          "always_frontier_cost_usd": 0.00083,
+          "quality": 43.43
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 246.77336199965794,
+          "routing_ms": 1.188,
+          "routing_eligible": true,
+          "prompt_tokens": 28,
+          "completion_tokens": 76,
+          "cost_usd": 0.00083,
+          "always_frontier_cost_usd": 0.00083,
+          "quality": 43.43
+        }
+      }
+    },
+    {
+      "id": "b091",
+      "domain": "reasoning",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 245.8662879998883,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 33,
+          "completion_tokens": 61,
+          "cost_usd": 0.0006925,
+          "always_frontier_cost_usd": 0.0006925,
+          "quality": 43.41
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 248.42769600036263,
+          "routing_ms": 1.183,
+          "routing_eligible": true,
+          "prompt_tokens": 33,
+          "completion_tokens": 61,
+          "cost_usd": 0.0006925,
+          "always_frontier_cost_usd": 0.0006925,
+          "quality": 43.41
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 253.21446099951572,
+          "routing_ms": 4.776,
+          "routing_eligible": true,
+          "prompt_tokens": 33,
+          "completion_tokens": 61,
+          "cost_usd": 0.0006925,
+          "always_frontier_cost_usd": 0.0006925,
+          "quality": 43.41
+        }
+      }
+    },
+    {
+      "id": "b092",
+      "domain": "reasoning",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 248.17573400105175,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 29,
+          "completion_tokens": 77,
+          "cost_usd": 0.0008425,
+          "always_frontier_cost_usd": 0.0008425,
+          "quality": 43.43
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 249.36792999869795,
+          "routing_ms": 0.777,
+          "routing_eligible": true,
+          "prompt_tokens": 29,
+          "completion_tokens": 77,
+          "cost_usd": 0.0008425,
+          "always_frontier_cost_usd": 0.0008425,
+          "quality": 43.43
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 252.5105029999395,
+          "routing_ms": 3.612,
+          "routing_eligible": true,
+          "prompt_tokens": 29,
+          "completion_tokens": 77,
+          "cost_usd": 0.0008425,
+          "always_frontier_cost_usd": 0.0008425,
+          "quality": 43.43
+        }
+      }
+    },
+    {
+      "id": "b093",
+      "domain": "reasoning",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 247.18554699938977,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 30,
+          "completion_tokens": 61,
+          "cost_usd": 0.000685,
+          "always_frontier_cost_usd": 0.000685,
+          "quality": 46.76
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 250.04049000017403,
+          "routing_ms": 1.669,
+          "routing_eligible": true,
+          "prompt_tokens": 30,
+          "completion_tokens": 61,
+          "cost_usd": 0.000685,
+          "always_frontier_cost_usd": 0.000685,
+          "quality": 46.76
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 254.86618499962788,
+          "routing_ms": 4.753,
+          "routing_eligible": true,
+          "prompt_tokens": 30,
+          "completion_tokens": 61,
+          "cost_usd": 0.000685,
+          "always_frontier_cost_usd": 0.000685,
+          "quality": 46.76
+        }
+      }
+    },
+    {
+      "id": "b094",
+      "domain": "reasoning",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 247.84892900061095,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 24,
+          "completion_tokens": 63,
+          "cost_usd": 0.00069,
+          "always_frontier_cost_usd": 0.00069,
+          "quality": 56.46
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 247.48077599906537,
+          "routing_ms": 0.953,
+          "routing_eligible": true,
+          "prompt_tokens": 24,
+          "completion_tokens": 63,
+          "cost_usd": 0.00069,
+          "always_frontier_cost_usd": 0.00069,
+          "quality": 56.46
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 255.88081599926227,
+          "routing_ms": 6.267,
+          "routing_eligible": true,
+          "prompt_tokens": 24,
+          "completion_tokens": 63,
+          "cost_usd": 0.00069,
+          "always_frontier_cost_usd": 0.00069,
+          "quality": 56.46
+        }
+      }
+    },
+    {
+      "id": "b095",
+      "domain": "reasoning",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 245.81513200064364,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 29,
+          "completion_tokens": 63,
+          "cost_usd": 0.0007025,
+          "always_frontier_cost_usd": 0.0007025,
+          "quality": 43.33
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 248.09884100068302,
+          "routing_ms": 0.78,
+          "routing_eligible": true,
+          "prompt_tokens": 29,
+          "completion_tokens": 63,
+          "cost_usd": 0.0007025,
+          "always_frontier_cost_usd": 0.0007025,
+          "quality": 43.33
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 245.4979039994214,
+          "routing_ms": 1.163,
+          "routing_eligible": true,
+          "prompt_tokens": 29,
+          "completion_tokens": 63,
+          "cost_usd": 0.0007025,
+          "always_frontier_cost_usd": 0.0007025,
+          "quality": 43.33
+        }
+      }
+    },
+    {
+      "id": "b096",
+      "domain": "reasoning",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.968558001754,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 33,
+          "completion_tokens": 60,
+          "cost_usd": 0.0006825,
+          "always_frontier_cost_usd": 0.0006825,
+          "quality": 50.07
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 248.70107700007793,
+          "routing_ms": 0.885,
+          "routing_eligible": true,
+          "prompt_tokens": 33,
+          "completion_tokens": 60,
+          "cost_usd": 0.0006825,
+          "always_frontier_cost_usd": 0.0006825,
+          "quality": 50.07
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 245.4532490010024,
+          "routing_ms": 1.278,
+          "routing_eligible": true,
+          "prompt_tokens": 33,
+          "completion_tokens": 60,
+          "cost_usd": 0.0006825,
+          "always_frontier_cost_usd": 0.0006825,
+          "quality": 50.07
+        }
+      }
+    },
+    {
+      "id": "b097",
+      "domain": "reasoning",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 248.10914599947864,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 33,
+          "completion_tokens": 77,
+          "cost_usd": 0.0008525,
+          "always_frontier_cost_usd": 0.0008525,
+          "quality": 48.48
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 249.64064799860353,
+          "routing_ms": 1.172,
+          "routing_eligible": true,
+          "prompt_tokens": 33,
+          "completion_tokens": 77,
+          "cost_usd": 0.0008525,
+          "always_frontier_cost_usd": 0.0008525,
+          "quality": 48.48
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 248.35984099991038,
+          "routing_ms": 1.543,
+          "routing_eligible": true,
+          "prompt_tokens": 33,
+          "completion_tokens": 77,
+          "cost_usd": 0.0008525,
+          "always_frontier_cost_usd": 0.0008525,
+          "quality": 48.48
+        }
+      }
+    },
+    {
+      "id": "b098",
+      "domain": "reasoning",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.15622199962672,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 27,
+          "completion_tokens": 62,
+          "cost_usd": 0.0006875,
+          "always_frontier_cost_usd": 0.0006875,
+          "quality": 48.52
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 247.974713000076,
+          "routing_ms": 0.971,
+          "routing_eligible": true,
+          "prompt_tokens": 27,
+          "completion_tokens": 62,
+          "cost_usd": 0.0006875,
+          "always_frontier_cost_usd": 0.0006875,
+          "quality": 48.52
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 258.26931099982176,
+          "routing_ms": 9.645,
+          "routing_eligible": true,
+          "prompt_tokens": 27,
+          "completion_tokens": 62,
+          "cost_usd": 0.0006875,
+          "always_frontier_cost_usd": 0.0006875,
+          "quality": 48.52
+        }
+      }
+    },
+    {
+      "id": "b099",
+      "domain": "reasoning",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.54461499994795,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 29,
+          "completion_tokens": 64,
+          "cost_usd": 0.0007125,
+          "always_frontier_cost_usd": 0.0007125,
+          "quality": 47.02
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 67.42835600016406,
+          "routing_ms": 0.964,
+          "routing_eligible": true,
+          "prompt_tokens": 29,
+          "completion_tokens": 29,
+          "cost_usd": 2.175e-05,
+          "always_frontier_cost_usd": 0.0003625,
+          "quality": 30.57
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 76.45247700020263,
+          "routing_ms": 6.12,
+          "routing_eligible": true,
+          "prompt_tokens": 29,
+          "completion_tokens": 29,
+          "cost_usd": 2.175e-05,
+          "always_frontier_cost_usd": 0.0003625,
+          "quality": 30.57
+        }
+      }
+    },
+    {
+      "id": "b100",
+      "domain": "reasoning",
+      "cache_group": null,
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.70530799994594,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 31,
+          "completion_tokens": 61,
+          "cost_usd": 0.0006875,
+          "always_frontier_cost_usd": 0.0006875,
+          "quality": 55.15
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 67.09558800139348,
+          "routing_ms": 0.919,
+          "routing_eligible": true,
+          "prompt_tokens": 31,
+          "completion_tokens": 26,
+          "cost_usd": 2.025e-05,
+          "always_frontier_cost_usd": 0.0003375,
+          "quality": 30.49
+        },
+        "routed_cached": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 68.17646799936483,
+          "routing_ms": 1.694,
+          "routing_eligible": true,
+          "prompt_tokens": 31,
+          "completion_tokens": 26,
+          "cost_usd": 2.025e-05,
+          "always_frontier_cost_usd": 0.0003375,
+          "quality": 30.49
+        }
+      }
+    },
+    {
+      "id": "v001",
+      "domain": "factual",
+      "cache_group": "g01",
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 248.19969000054698,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 13,
+          "completion_tokens": 62,
+          "cost_usd": 0.0006525,
+          "always_frontier_cost_usd": 0.0006525,
+          "quality": 100.0
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 67.68497999837564,
+          "routing_ms": 0.777,
+          "routing_eligible": true,
+          "prompt_tokens": 13,
+          "completion_tokens": 8,
+          "cost_usd": 6.75e-06,
+          "always_frontier_cost_usd": 0.0001125,
+          "quality": 85.0
+        },
+        "routed_cached": {
+          "cache_hit": true,
+          "route": "cache",
+          "model": "mock-small",
+          "latency_ms": 3.8378280005417764,
+          "routing_ms": 0.327,
+          "routing_eligible": true,
+          "prompt_tokens": 13,
+          "completion_tokens": 8,
+          "cost_usd": 0.0,
+          "always_frontier_cost_usd": 0.0001125,
+          "quality": 85.0
+        }
+      }
+    },
+    {
+      "id": "v002",
+      "domain": "factual",
+      "cache_group": "g02",
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 247.64364099974046,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 17,
+          "completion_tokens": 57,
+          "cost_usd": 0.0006125,
+          "always_frontier_cost_usd": 0.0006125,
+          "quality": 100.0
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 247.54427100015164,
+          "routing_ms": 0.589,
+          "routing_eligible": true,
+          "prompt_tokens": 17,
+          "completion_tokens": 57,
+          "cost_usd": 0.0006125,
+          "always_frontier_cost_usd": 0.0006125,
+          "quality": 100.0
+        },
+        "routed_cached": {
+          "cache_hit": true,
+          "route": "cache",
+          "model": "mock-strong",
+          "latency_ms": 3.475915000308305,
+          "routing_ms": 0.398,
+          "routing_eligible": true,
+          "prompt_tokens": 18,
+          "completion_tokens": 57,
+          "cost_usd": 0.0,
+          "always_frontier_cost_usd": 0.000615,
+          "quality": 100.0
+        }
+      }
+    },
+    {
+      "id": "v003",
+      "domain": "factual",
+      "cache_group": "g03",
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.59185699965747,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 12,
+          "completion_tokens": 66,
+          "cost_usd": 0.00069,
+          "always_frontier_cost_usd": 0.00069,
+          "quality": 100.0
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 66.62757500089356,
+          "routing_ms": 0.461,
+          "routing_eligible": true,
+          "prompt_tokens": 12,
+          "completion_tokens": 17,
+          "cost_usd": 1.2e-05,
+          "always_frontier_cost_usd": 0.0002,
+          "quality": 89.0
+        },
+        "routed_cached": {
+          "cache_hit": true,
+          "route": "cache",
+          "model": "mock-small",
+          "latency_ms": 6.804374001148972,
+          "routing_ms": 3.779,
+          "routing_eligible": true,
+          "prompt_tokens": 13,
+          "completion_tokens": 17,
+          "cost_usd": 0.0,
+          "always_frontier_cost_usd": 0.0002025,
+          "quality": 89.0
+        }
+      }
+    },
+    {
+      "id": "v004",
+      "domain": "factual",
+      "cache_group": "g04",
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.33758800155192,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 18,
+          "completion_tokens": 60,
+          "cost_usd": 0.000645,
+          "always_frontier_cost_usd": 0.000645,
+          "quality": 43.78
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 248.17075300052238,
+          "routing_ms": 0.747,
+          "routing_eligible": true,
+          "prompt_tokens": 18,
+          "completion_tokens": 60,
+          "cost_usd": 0.000645,
+          "always_frontier_cost_usd": 0.000645,
+          "quality": 43.78
+        },
+        "routed_cached": {
+          "cache_hit": true,
+          "route": "cache",
+          "model": "mock-strong",
+          "latency_ms": 7.2991769993677735,
+          "routing_ms": 3.669,
+          "routing_eligible": true,
+          "prompt_tokens": 18,
+          "completion_tokens": 60,
+          "cost_usd": 0.0,
+          "always_frontier_cost_usd": 0.000645,
+          "quality": 43.78
+        }
+      }
+    },
+    {
+      "id": "v005",
+      "domain": "math",
+      "cache_group": "g05",
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.87374600034673,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 11,
+          "completion_tokens": 48,
+          "cost_usd": 0.0005075,
+          "always_frontier_cost_usd": 0.0005075,
+          "quality": 36.67
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 247.24684600005276,
+          "routing_ms": 0.615,
+          "routing_eligible": true,
+          "prompt_tokens": 11,
+          "completion_tokens": 48,
+          "cost_usd": 0.0005075,
+          "always_frontier_cost_usd": 0.0005075,
+          "quality": 36.67
+        },
+        "routed_cached": {
+          "cache_hit": true,
+          "route": "cache",
+          "model": "mock-strong",
+          "latency_ms": 4.972888998963754,
+          "routing_ms": 0.465,
+          "routing_eligible": true,
+          "prompt_tokens": 10,
+          "completion_tokens": 48,
+          "cost_usd": 0.0,
+          "always_frontier_cost_usd": 0.000505,
+          "quality": 36.67
+        }
+      }
+    },
+    {
+      "id": "v006",
+      "domain": "math",
+      "cache_group": "g06",
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 247.52277899824549,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 27,
+          "completion_tokens": 53,
+          "cost_usd": 0.0005975,
+          "always_frontier_cost_usd": 0.0005975,
+          "quality": 59.17
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 66.91807499919378,
+          "routing_ms": 0.81,
+          "routing_eligible": true,
+          "prompt_tokens": 27,
+          "completion_tokens": 25,
+          "cost_usd": 1.9050000000000002e-05,
+          "always_frontier_cost_usd": 0.0003175,
+          "quality": 42.83
+        },
+        "routed_cached": {
+          "cache_hit": true,
+          "route": "cache",
+          "model": "mock-small",
+          "latency_ms": 8.94447100108664,
+          "routing_ms": 4.49,
+          "routing_eligible": true,
+          "prompt_tokens": 27,
+          "completion_tokens": 25,
+          "cost_usd": 0.0,
+          "always_frontier_cost_usd": 0.0003175,
+          "quality": 42.83
+        }
+      }
+    },
+    {
+      "id": "v007",
+      "domain": "math",
+      "cache_group": "g07",
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.59486900054617,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 16,
+          "completion_tokens": 50,
+          "cost_usd": 0.00054,
+          "always_frontier_cost_usd": 0.00054,
+          "quality": 43.33
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 247.4950829982845,
+          "routing_ms": 0.568,
+          "routing_eligible": true,
+          "prompt_tokens": 16,
+          "completion_tokens": 50,
+          "cost_usd": 0.00054,
+          "always_frontier_cost_usd": 0.00054,
+          "quality": 43.33
+        },
+        "routed_cached": {
+          "cache_hit": true,
+          "route": "cache",
+          "model": "mock-strong",
+          "latency_ms": 7.427639000525232,
+          "routing_ms": 1.642,
+          "routing_eligible": true,
+          "prompt_tokens": 17,
+          "completion_tokens": 50,
+          "cost_usd": 0.0,
+          "always_frontier_cost_usd": 0.0005425,
+          "quality": 43.33
+        }
+      }
+    },
+    {
+      "id": "v008",
+      "domain": "math",
+      "cache_group": "g08",
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 247.3111399995105,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 22,
+          "completion_tokens": 61,
+          "cost_usd": 0.000665,
+          "always_frontier_cost_usd": 0.000665,
+          "quality": 44.0
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 248.49699300102657,
+          "routing_ms": 0.73,
+          "routing_eligible": true,
+          "prompt_tokens": 22,
+          "completion_tokens": 61,
+          "cost_usd": 0.000665,
+          "always_frontier_cost_usd": 0.000665,
+          "quality": 44.0
+        },
+        "routed_cached": {
+          "cache_hit": true,
+          "route": "cache",
+          "model": "mock-strong",
+          "latency_ms": 4.902976999801467,
+          "routing_ms": 0.531,
+          "routing_eligible": true,
+          "prompt_tokens": 23,
+          "completion_tokens": 61,
+          "cost_usd": 0.0,
+          "always_frontier_cost_usd": 0.0006675,
+          "quality": 44.0
+        }
+      }
+    },
+    {
+      "id": "v009",
+      "domain": "coding",
+      "cache_group": "g09",
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 247.63105800047924,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 20,
+          "completion_tokens": 77,
+          "cost_usd": 0.00082,
+          "always_frontier_cost_usd": 0.00082,
+          "quality": 43.53
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 248.31445700147015,
+          "routing_ms": 0.855,
+          "routing_eligible": true,
+          "prompt_tokens": 20,
+          "completion_tokens": 77,
+          "cost_usd": 0.00082,
+          "always_frontier_cost_usd": 0.00082,
+          "quality": 43.53
+        },
+        "routed_cached": {
+          "cache_hit": true,
+          "route": "cache",
+          "model": "mock-strong",
+          "latency_ms": 4.665760001444141,
+          "routing_ms": 0.77,
+          "routing_eligible": true,
+          "prompt_tokens": 21,
+          "completion_tokens": 77,
+          "cost_usd": 0.0,
+          "always_frontier_cost_usd": 0.0008225,
+          "quality": 43.53
+        }
+      }
+    },
+    {
+      "id": "v010",
+      "domain": "coding",
+      "cache_group": "g10",
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.90406800073106,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 20,
+          "completion_tokens": 78,
+          "cost_usd": 0.00083,
+          "always_frontier_cost_usd": 0.00083,
+          "quality": 46.92
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 246.34348900144687,
+          "routing_ms": 0.555,
+          "routing_eligible": true,
+          "prompt_tokens": 20,
+          "completion_tokens": 78,
+          "cost_usd": 0.00083,
+          "always_frontier_cost_usd": 0.00083,
+          "quality": 46.92
+        },
+        "routed_cached": {
+          "cache_hit": true,
+          "route": "cache",
+          "model": "mock-strong",
+          "latency_ms": 3.231514998333296,
+          "routing_ms": 0.684,
+          "routing_eligible": true,
+          "prompt_tokens": 21,
+          "completion_tokens": 78,
+          "cost_usd": 0.0,
+          "always_frontier_cost_usd": 0.0008325,
+          "quality": 46.92
+        }
+      }
+    },
+    {
+      "id": "v011",
+      "domain": "coding",
+      "cache_group": "g11",
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 247.6520590007567,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 20,
+          "completion_tokens": 78,
+          "cost_usd": 0.00083,
+          "always_frontier_cost_usd": 0.00083,
+          "quality": 43.5
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 246.4722909990087,
+          "routing_ms": 0.577,
+          "routing_eligible": true,
+          "prompt_tokens": 20,
+          "completion_tokens": 78,
+          "cost_usd": 0.00083,
+          "always_frontier_cost_usd": 0.00083,
+          "quality": 43.5
+        },
+        "routed_cached": {
+          "cache_hit": true,
+          "route": "cache",
+          "model": "mock-strong",
+          "latency_ms": 3.5074950010312023,
+          "routing_ms": 0.475,
+          "routing_eligible": true,
+          "prompt_tokens": 20,
+          "completion_tokens": 78,
+          "cost_usd": 0.0,
+          "always_frontier_cost_usd": 0.00083,
+          "quality": 43.5
+        }
+      }
+    },
+    {
+      "id": "v012",
+      "domain": "coding",
+      "cache_group": "g12",
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 247.4849539994466,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 29,
+          "completion_tokens": 142,
+          "cost_usd": 0.0014925,
+          "always_frontier_cost_usd": 0.0014925,
+          "quality": 65.0
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 249.81566699898394,
+          "routing_ms": 0.801,
+          "routing_eligible": true,
+          "prompt_tokens": 29,
+          "completion_tokens": 142,
+          "cost_usd": 0.0014925,
+          "always_frontier_cost_usd": 0.0014925,
+          "quality": 65.0
+        },
+        "routed_cached": {
+          "cache_hit": true,
+          "route": "cache",
+          "model": "mock-strong",
+          "latency_ms": 2.8619780005101347,
+          "routing_ms": 0.687,
+          "routing_eligible": true,
+          "prompt_tokens": 28,
+          "completion_tokens": 142,
+          "cost_usd": 0.0,
+          "always_frontier_cost_usd": 0.00149,
+          "quality": 65.0
+        }
+      }
+    },
+    {
+      "id": "v013",
+      "domain": "coding",
+      "cache_group": "g13",
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.45007099934446,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 18,
+          "completion_tokens": 62,
+          "cost_usd": 0.000665,
+          "always_frontier_cost_usd": 0.000665,
+          "quality": 46.46
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 247.71158799921977,
+          "routing_ms": 0.728,
+          "routing_eligible": true,
+          "prompt_tokens": 18,
+          "completion_tokens": 62,
+          "cost_usd": 0.000665,
+          "always_frontier_cost_usd": 0.000665,
+          "quality": 46.46
+        },
+        "routed_cached": {
+          "cache_hit": true,
+          "route": "cache",
+          "model": "mock-strong",
+          "latency_ms": 8.42259599994577,
+          "routing_ms": 4.121,
+          "routing_eligible": true,
+          "prompt_tokens": 19,
+          "completion_tokens": 62,
+          "cost_usd": 0.0,
+          "always_frontier_cost_usd": 0.0006675,
+          "quality": 46.46
+        }
+      }
+    },
+    {
+      "id": "v014",
+      "domain": "writing",
+      "cache_group": "g14",
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 247.08672199994908,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 12,
+          "completion_tokens": 46,
+          "cost_usd": 0.00049,
+          "always_frontier_cost_usd": 0.00049,
+          "quality": 75.5
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "small",
+          "model": "mock-small",
+          "latency_ms": 65.88764099979016,
+          "routing_ms": 0.435,
+          "routing_eligible": true,
+          "prompt_tokens": 12,
+          "completion_tokens": 21,
+          "cost_usd": 1.44e-05,
+          "always_frontier_cost_usd": 0.00024,
+          "quality": 75.25
+        },
+        "routed_cached": {
+          "cache_hit": true,
+          "route": "cache",
+          "model": "mock-small",
+          "latency_ms": 6.214080000063404,
+          "routing_ms": 3.402,
+          "routing_eligible": true,
+          "prompt_tokens": 13,
+          "completion_tokens": 21,
+          "cost_usd": 0.0,
+          "always_frontier_cost_usd": 0.0002425,
+          "quality": 75.25
+        }
+      }
+    },
+    {
+      "id": "v015",
+      "domain": "writing",
+      "cache_group": "g15",
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.07763899985002,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 20,
+          "completion_tokens": 49,
+          "cost_usd": 0.00054,
+          "always_frontier_cost_usd": 0.00054,
+          "quality": 43.52
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 247.71734999922046,
+          "routing_ms": 0.571,
+          "routing_eligible": true,
+          "prompt_tokens": 20,
+          "completion_tokens": 49,
+          "cost_usd": 0.00054,
+          "always_frontier_cost_usd": 0.00054,
+          "quality": 43.52
+        },
+        "routed_cached": {
+          "cache_hit": true,
+          "route": "cache",
+          "model": "mock-strong",
+          "latency_ms": 2.746841000771383,
+          "routing_ms": 0.451,
+          "routing_eligible": true,
+          "prompt_tokens": 20,
+          "completion_tokens": 49,
+          "cost_usd": 0.0,
+          "always_frontier_cost_usd": 0.00054,
+          "quality": 43.52
+        }
+      }
+    },
+    {
+      "id": "v016",
+      "domain": "writing",
+      "cache_group": "g16",
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.666078999624,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 24,
+          "completion_tokens": 46,
+          "cost_usd": 0.00052,
+          "always_frontier_cost_usd": 0.00052,
+          "quality": 43.56
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 246.81391500052996,
+          "routing_ms": 1.012,
+          "routing_eligible": true,
+          "prompt_tokens": 24,
+          "completion_tokens": 46,
+          "cost_usd": 0.00052,
+          "always_frontier_cost_usd": 0.00052,
+          "quality": 43.56
+        },
+        "routed_cached": {
+          "cache_hit": true,
+          "route": "cache",
+          "model": "mock-strong",
+          "latency_ms": 5.731380000725039,
+          "routing_ms": 3.335,
+          "routing_eligible": true,
+          "prompt_tokens": 22,
+          "completion_tokens": 46,
+          "cost_usd": 0.0,
+          "always_frontier_cost_usd": 0.000515,
+          "quality": 43.56
+        }
+      }
+    },
+    {
+      "id": "v017",
+      "domain": "reasoning",
+      "cache_group": "g17",
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 248.5847959997045,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 34,
+          "completion_tokens": 63,
+          "cost_usd": 0.000715,
+          "always_frontier_cost_usd": 0.000715,
+          "quality": 60.27
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 249.61382699984824,
+          "routing_ms": 1.02,
+          "routing_eligible": true,
+          "prompt_tokens": 34,
+          "completion_tokens": 63,
+          "cost_usd": 0.000715,
+          "always_frontier_cost_usd": 0.000715,
+          "quality": 60.27
+        },
+        "routed_cached": {
+          "cache_hit": true,
+          "route": "cache",
+          "model": "mock-strong",
+          "latency_ms": 6.337061999147409,
+          "routing_ms": 3.62,
+          "routing_eligible": true,
+          "prompt_tokens": 34,
+          "completion_tokens": 63,
+          "cost_usd": 0.0,
+          "always_frontier_cost_usd": 0.000715,
+          "quality": 60.27
+        }
+      }
+    },
+    {
+      "id": "v018",
+      "domain": "reasoning",
+      "cache_group": "g18",
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 248.40769200091017,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 29,
+          "completion_tokens": 61,
+          "cost_usd": 0.0006825,
+          "always_frontier_cost_usd": 0.0006825,
+          "quality": 49.86
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 249.163327000133,
+          "routing_ms": 1.161,
+          "routing_eligible": true,
+          "prompt_tokens": 29,
+          "completion_tokens": 61,
+          "cost_usd": 0.0006825,
+          "always_frontier_cost_usd": 0.0006825,
+          "quality": 49.86
+        },
+        "routed_cached": {
+          "cache_hit": true,
+          "route": "cache",
+          "model": "mock-strong",
+          "latency_ms": 5.76510400060215,
+          "routing_ms": 3.37,
+          "routing_eligible": true,
+          "prompt_tokens": 29,
+          "completion_tokens": 61,
+          "cost_usd": 0.0,
+          "always_frontier_cost_usd": 0.0006825,
+          "quality": 49.86
+        }
+      }
+    },
+    {
+      "id": "v019",
+      "domain": "reasoning",
+      "cache_group": "g19",
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 250.4483610009629,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 32,
+          "completion_tokens": 61,
+          "cost_usd": 0.00069,
+          "always_frontier_cost_usd": 0.00069,
+          "quality": 55.08
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 247.6339429995278,
+          "routing_ms": 1.143,
+          "routing_eligible": true,
+          "prompt_tokens": 32,
+          "completion_tokens": 61,
+          "cost_usd": 0.00069,
+          "always_frontier_cost_usd": 0.00069,
+          "quality": 55.08
+        },
+        "routed_cached": {
+          "cache_hit": true,
+          "route": "cache",
+          "model": "mock-strong",
+          "latency_ms": 3.7749599996459438,
+          "routing_ms": 0.476,
+          "routing_eligible": true,
+          "prompt_tokens": 32,
+          "completion_tokens": 61,
+          "cost_usd": 0.0,
+          "always_frontier_cost_usd": 0.00069,
+          "quality": 55.08
+        }
+      }
+    },
+    {
+      "id": "v020",
+      "domain": "reasoning",
+      "cache_group": "g20",
+      "strategies": {
+        "always_frontier": {
+          "cache_hit": false,
+          "route": "passthrough",
+          "model": "mock-strong",
+          "latency_ms": 246.91356399853248,
+          "routing_ms": 0.0,
+          "routing_eligible": false,
+          "prompt_tokens": 26,
+          "completion_tokens": 65,
+          "cost_usd": 0.000715,
+          "always_frontier_cost_usd": 0.000715,
+          "quality": 43.67
+        },
+        "routed": {
+          "cache_hit": false,
+          "route": "strong",
+          "model": "mock-strong",
+          "latency_ms": 246.51099600123416,
+          "routing_ms": 0.697,
+          "routing_eligible": true,
+          "prompt_tokens": 26,
+          "completion_tokens": 65,
+          "cost_usd": 0.000715,
+          "always_frontier_cost_usd": 0.000715,
+          "quality": 43.67
+        },
+        "routed_cached": {
+          "cache_hit": true,
+          "route": "cache",
+          "model": "mock-strong",
+          "latency_ms": 7.241508001243346,
+          "routing_ms": 4.096,
+          "routing_eligible": true,
+          "prompt_tokens": 27,
+          "completion_tokens": 65,
+          "cost_usd": 0.0,
+          "always_frontier_cost_usd": 0.0007175,
+          "quality": 43.67
+        }
+      }
+    }
+  ]
+}

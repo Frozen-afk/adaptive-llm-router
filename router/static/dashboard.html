@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard · Adaptive LLM Router</title>
+  <meta name="description" content="Requests, cost saved, cache hit rate and routing latency for the Adaptive LLM Router.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f766e'/%3E%3Ccircle cx='8' cy='16' r='3' fill='white'/%3E%3Ccircle cx='24' cy='8' r='3' fill='white'/%3E%3Ccircle cx='24' cy='24' r='3' fill='white'/%3E%3Cpath d='M11 15l10-6M11 17l10 6' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <nav class="nav" aria-label="Main navigation">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="5" cy="12" r="2.3"></circle>
+            <circle cx="19" cy="5.5" r="2.3"></circle>
+            <circle cx="19" cy="18.5" r="2.3"></circle>
+            <path d="M7.2 11.1 16.9 6.4M7.2 12.9l9.7 4.7"></path>
+          </svg>
+        </span>
+        <span>Adaptive LLM Router</span>
+      </a>
+      <div class="nav-links">
+        <a href="/">Live demo</a>
+        <a href="/dashboard" class="active" aria-current="page">Dashboard</a>
+        <a href="/docs">API docs</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="page" id="main">
+    <section class="hero">
+      <p class="eyebrow">Observability</p>
+      <h1>Cost and routing dashboard</h1>
+      <p class="hero-copy">
+        Every request logs its route, cache status, latency, tokens and estimated cost. Use the live demo to add traffic;
+        this page refreshes itself.
+      </p>
+      <div class="hero-meta">
+        <span class="badge badge-soft"><span class="live-dot" id="live-dot"></span><span id="refresh-status">Loading live data...</span></span>
+        <span class="badge" id="badge-system">Provider: — · Router: —</span>
+        <button class="btn btn-small" id="refresh-button" type="button">Refresh now</button>
+      </div>
+    </section>
+
+    <section class="kpi-grid" aria-label="Key metrics">
+      <div class="kpi">
+        <span class="kpi-label">Requests</span>
+        <span class="kpi-value" id="kpi-total">0</span>
+        <span class="kpi-sub" id="kpi-total-sub">No requests yet</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-label">Cache hit rate</span>
+        <span class="kpi-value" id="kpi-cache">0.0%</span>
+        <span class="kpi-sub" id="kpi-cache-sub">Hits divided by auto-routed requests</span>
+      </div>
+      <div class="kpi kpi-good">
+        <span class="kpi-label">Estimated cost saved</span>
+        <span class="kpi-value" id="kpi-saved">$0.000000</span>
+        <span class="kpi-sub" id="kpi-saved-sub">Against an always-frontier baseline</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-label">Estimated spend</span>
+        <span class="kpi-value" id="kpi-spend">$0.000000</span>
+        <span class="kpi-sub" id="kpi-spend-sub">Always-frontier baseline: $0.000000</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-label">Routing overhead p50</span>
+        <span class="kpi-value" id="kpi-routing">—</span>
+        <span class="kpi-sub" id="kpi-routing-sub">p95: — · cache lookup + classifier</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-label">End-to-end latency p50</span>
+        <span class="kpi-value" id="kpi-latency">—</span>
+        <span class="kpi-sub" id="kpi-latency-sub">p95: — · server-side request time</span>
+      </div>
+    </section>
+
+    <section class="dash-grid" aria-label="Traffic and cost charts">
+      <div class="card">
+        <h2 class="panel-title">Traffic by route</h2>
+        <p class="panel-sub">How requests were served, with the average latency of each route.</p>
+        <div class="chart-list" id="chart-routes">
+          <p class="chart-empty">No requests logged yet. Open the live demo and click a sample prompt.</p>
+        </div>
+      </div>
+      <div class="card">
+        <h2 class="panel-title">Cost: routed + cached vs always frontier</h2>
+        <p class="panel-sub">Estimated from token counts and the prices in <span class="mono">config/prices.json</span>.</p>
+        <div class="cost-compare" id="cost-compare">
+          <div class="chart-empty">Cost comparison appears after the first request.</div>
+        </div>
+        <p class="cost-note" id="cost-note">Explicit-model requests count as zero savings. Auto-routed small-model and cache-hit requests create savings against the strong-model price.</p>
+      </div>
+    </section>
+
+    <section class="dash-grid" aria-label="Model mix, domain mix and configuration">
+      <div class="card">
+        <h2 class="panel-title">Where requests go</h2>
+        <p class="panel-sub">Routed model mix and rule-based domain tags.</p>
+        <div class="config-grid">
+          <div>
+            <p class="stat-label" style="margin-bottom:9px">Routed model</p>
+            <div class="chart-list" id="chart-models"><p class="chart-empty">No data yet.</p></div>
+          </div>
+          <div>
+            <p class="stat-label" style="margin-bottom:9px">Prompt domain</p>
+            <div class="chart-list" id="chart-domains"><p class="chart-empty">No data yet.</p></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h2 class="panel-title">System configuration</h2>
+        <p class="panel-sub">What this server is actually running. Read from the live process.</p>
+        <div class="config-grid" id="config-grid">
+          <p class="chart-empty">Loading configuration...</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="recent-title">
+      <div class="table-toolbar">
+        <div>
+          <h2 class="panel-title" id="recent-title">Recent requests</h2>
+          <p class="panel-sub" style="margin-bottom:0">Latest 30 entries from the SQLite request log, newest first.</p>
+        </div>
+        <a class="btn btn-small btn-primary" href="/">Open live demo</a>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Route</th>
+              <th>Model</th>
+              <th>Cache</th>
+              <th>Difficulty</th>
+              <th>Domain</th>
+              <th class="num">Routing</th>
+              <th class="num">Latency</th>
+              <th class="num">Tokens in / out</th>
+              <th class="num">Cost</th>
+              <th class="num">Saved</th>
+            </tr>
+          </thead>
+          <tbody id="recent-body">
+            <tr><td class="td-empty" colspan="11">No requests logged yet. Open the live demo and click a sample prompt.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p><strong>Adaptive LLM Router and Semantic Cache</strong> &middot; one OpenAI-compatible endpoint for routing, caching and cost tracking.</p>
+    <p>Totals use the request log since the last server start. On free hosting the database is ephemeral. In offline mode, latency is simulated by configuration and costs are estimates, not invoices.</p>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="/static/dashboard.js"></script>
+</body>
+</html>

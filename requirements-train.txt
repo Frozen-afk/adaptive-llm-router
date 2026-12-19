@@ -1,0 +1,11 @@
+# Router training and encoder fine-tuning. CPU wheels are enough.
+-r requirements.txt
+numpy>=1.26,<3
+scikit-learn>=1.10,<2
+pyarrow>=17,<22
+transformers>=4.46,<6
+torch>=2.4,<3
+sentencepiece>=0.2
+protobuf>=4
+# On a CPU-only machine, install torch first to avoid a large CUDA wheel:
+#   pip install --index-url https://download.pytorch.org/whl/cpu torch

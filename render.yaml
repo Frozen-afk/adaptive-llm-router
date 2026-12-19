@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: adaptive-llm-router
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PROVIDER
+        value: mock
+      - key: ROUTER_BACKEND
+        value: baseline
+      - key: MOCK_SMALL_LATENCY_MS
+        value: "60"
+      - key: MOCK_STRONG_LATENCY_MS
+        value: "240"
+      - key: CACHE_MAX_ENTRIES
+        value: "512"

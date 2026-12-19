@@ -1,0 +1,10 @@
+{
+  "mock-small": {
+    "input_per_million": 0.15,
+    "output_per_million": 0.60
+  },
+  "mock-strong": {
+    "input_per_million": 2.50,
+    "output_per_million": 10.00
+  }
+}
