@@ -1,0 +1,841 @@
+{
+  "generated_utc": "2026-12-20T17:40:53Z",
+  "elapsed_seconds": 55.7,
+  "cache_embedder": "onnx",
+  "router_backend": "onnx",
+  "provider_delay_ms": 0.0,
+  "thresholds": [
+    0.6,
+    0.65,
+    0.7,
+    0.75,
+    0.78,
+    0.8,
+    0.82,
+    0.85,
+    0.86,
+    0.9
+  ],
+  "points": [
+    {
+      "threshold": 0.6,
+      "embedder": "onnx",
+      "requests": 161,
+      "cache_hits": 35,
+      "cache_hit_rate": 0.2174,
+      "expected_hit_rate": 0.9032,
+      "near_duplicate": {
+        "attempts": 21,
+        "hits": 21,
+        "rate": 1.0
+      },
+      "semantic_paraphrase": {
+        "attempts": 10,
+        "hits": 7,
+        "rate": 0.7
+      },
+      "hard_negative": {
+        "attempts": 10,
+        "false_hits": 0,
+        "false_hit_rate": 0.0,
+        "by_kind": {
+          "entity_swap_lowercase": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "object_swap_lowercase": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "verb_swap": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "number_swap": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "negation": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "proper_noun_sentence_start": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "system_prompt": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "prior_turn_context": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "task_verb_swap": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "short_entity_swap_lowercase": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          }
+        }
+      },
+      "base_hits": 4,
+      "quality_mean": 41.86,
+      "latency_p50_ms": 22.06,
+      "latency_p95_ms": 29.73,
+      "routing_p50_ms": 16.434,
+      "routing_p95_ms": 23.033,
+      "total_cost_usd": 0.00223365
+    },
+    {
+      "threshold": 0.65,
+      "embedder": "onnx",
+      "requests": 161,
+      "cache_hits": 32,
+      "cache_hit_rate": 0.1988,
+      "expected_hit_rate": 0.9677,
+      "near_duplicate": {
+        "attempts": 21,
+        "hits": 21,
+        "rate": 1.0
+      },
+      "semantic_paraphrase": {
+        "attempts": 10,
+        "hits": 9,
+        "rate": 0.9
+      },
+      "hard_negative": {
+        "attempts": 10,
+        "false_hits": 0,
+        "false_hit_rate": 0.0,
+        "by_kind": {
+          "entity_swap_lowercase": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "object_swap_lowercase": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "verb_swap": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "number_swap": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "negation": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "proper_noun_sentence_start": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "system_prompt": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "prior_turn_context": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "task_verb_swap": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "short_entity_swap_lowercase": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          }
+        }
+      },
+      "base_hits": 1,
+      "quality_mean": 41.94,
+      "latency_p50_ms": 20.3,
+      "latency_p95_ms": 28.39,
+      "routing_p50_ms": 15.249,
+      "routing_p95_ms": 22.839,
+      "total_cost_usd": 0.00228855
+    },
+    {
+      "threshold": 0.7,
+      "embedder": "onnx",
+      "requests": 161,
+      "cache_hits": 30,
+      "cache_hit_rate": 0.1863,
+      "expected_hit_rate": 0.9355,
+      "near_duplicate": {
+        "attempts": 21,
+        "hits": 21,
+        "rate": 1.0
+      },
+      "semantic_paraphrase": {
+        "attempts": 10,
+        "hits": 8,
+        "rate": 0.8
+      },
+      "hard_negative": {
+        "attempts": 10,
+        "false_hits": 0,
+        "false_hit_rate": 0.0,
+        "by_kind": {
+          "entity_swap_lowercase": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "object_swap_lowercase": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "verb_swap": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "number_swap": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "negation": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "proper_noun_sentence_start": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "system_prompt": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "prior_turn_context": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "task_verb_swap": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "short_entity_swap_lowercase": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          }
+        }
+      },
+      "base_hits": 1,
+      "quality_mean": 42.33,
+      "latency_p50_ms": 20.48,
+      "latency_p95_ms": 30.64,
+      "routing_p50_ms": 15.335,
+      "routing_p95_ms": 24.541,
+      "total_cost_usd": 0.0023262
+    },
+    {
+      "threshold": 0.75,
+      "embedder": "onnx",
+      "requests": 161,
+      "cache_hits": 29,
+      "cache_hit_rate": 0.1801,
+      "expected_hit_rate": 0.9032,
+      "near_duplicate": {
+        "attempts": 21,
+        "hits": 21,
+        "rate": 1.0
+      },
+      "semantic_paraphrase": {
+        "attempts": 10,
+        "hits": 7,
+        "rate": 0.7
+      },
+      "hard_negative": {
+        "attempts": 10,
+        "false_hits": 0,
+        "false_hit_rate": 0.0,
+        "by_kind": {
+          "entity_swap_lowercase": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "object_swap_lowercase": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "verb_swap": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "number_swap": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "negation": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "proper_noun_sentence_start": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "system_prompt": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "prior_turn_context": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "task_verb_swap": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "short_entity_swap_lowercase": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          }
+        }
+      },
+      "base_hits": 1,
+      "quality_mean": 42.35,
+      "latency_p50_ms": 18.8,
+      "latency_p95_ms": 32.37,
+      "routing_p50_ms": 14.293,
+      "routing_p95_ms": 27.393,
+      "total_cost_usd": 0.00234555
+    },
+    {
+      "threshold": 0.78,
+      "embedder": "onnx",
+      "requests": 161,
+      "cache_hits": 28,
+      "cache_hit_rate": 0.1739,
+      "expected_hit_rate": 0.9032,
+      "near_duplicate": {
+        "attempts": 21,
+        "hits": 21,
+        "rate": 1.0
+      },
+      "semantic_paraphrase": {
+        "attempts": 10,
+        "hits": 7,
+        "rate": 0.7
+      },
+      "hard_negative": {
+        "attempts": 10,
+        "false_hits": 0,
+        "false_hit_rate": 0.0,
+        "by_kind": {
+          "entity_swap_lowercase": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "object_swap_lowercase": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "verb_swap": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "number_swap": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "negation": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "proper_noun_sentence_start": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "system_prompt": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "prior_turn_context": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "task_verb_swap": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "short_entity_swap_lowercase": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          }
+        }
+      },
+      "base_hits": 0,
+      "quality_mean": 42.14,
+      "latency_p50_ms": 19.14,
+      "latency_p95_ms": 30.17,
+      "routing_p50_ms": 14.734,
+      "routing_p95_ms": 23.697,
+      "total_cost_usd": 0.00236055
+    },
+    {
+      "threshold": 0.8,
+      "embedder": "onnx",
+      "requests": 161,
+      "cache_hits": 27,
+      "cache_hit_rate": 0.1677,
+      "expected_hit_rate": 0.871,
+      "near_duplicate": {
+        "attempts": 21,
+        "hits": 21,
+        "rate": 1.0
+      },
+      "semantic_paraphrase": {
+        "attempts": 10,
+        "hits": 6,
+        "rate": 0.6
+      },
+      "hard_negative": {
+        "attempts": 10,
+        "false_hits": 0,
+        "false_hit_rate": 0.0,
+        "by_kind": {
+          "entity_swap_lowercase": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "object_swap_lowercase": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "verb_swap": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "number_swap": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "negation": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "proper_noun_sentence_start": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "system_prompt": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "prior_turn_context": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "task_verb_swap": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "short_entity_swap_lowercase": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          }
+        }
+      },
+      "base_hits": 0,
+      "quality_mean": 42.25,
+      "latency_p50_ms": 19.92,
+      "latency_p95_ms": 30.71,
+      "routing_p50_ms": 15.397,
+      "routing_p95_ms": 24.468,
+      "total_cost_usd": 0.00237825
+    },
+    {
+      "threshold": 0.82,
+      "embedder": "onnx",
+      "requests": 161,
+      "cache_hits": 26,
+      "cache_hit_rate": 0.1615,
+      "expected_hit_rate": 0.8387,
+      "near_duplicate": {
+        "attempts": 21,
+        "hits": 21,
+        "rate": 1.0
+      },
+      "semantic_paraphrase": {
+        "attempts": 10,
+        "hits": 5,
+        "rate": 0.5
+      },
+      "hard_negative": {
+        "attempts": 10,
+        "false_hits": 0,
+        "false_hit_rate": 0.0,
+        "by_kind": {
+          "entity_swap_lowercase": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "object_swap_lowercase": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "verb_swap": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "number_swap": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "negation": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "proper_noun_sentence_start": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "system_prompt": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "prior_turn_context": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "task_verb_swap": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "short_entity_swap_lowercase": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          }
+        }
+      },
+      "base_hits": 0,
+      "quality_mean": 42.29,
+      "latency_p50_ms": 20.63,
+      "latency_p95_ms": 28.55,
+      "routing_p50_ms": 15.918,
+      "routing_p95_ms": 23.011,
+      "total_cost_usd": 0.0023955
+    },
+    {
+      "threshold": 0.85,
+      "embedder": "onnx",
+      "requests": 161,
+      "cache_hits": 23,
+      "cache_hit_rate": 0.1429,
+      "expected_hit_rate": 0.7419,
+      "near_duplicate": {
+        "attempts": 21,
+        "hits": 21,
+        "rate": 1.0
+      },
+      "semantic_paraphrase": {
+        "attempts": 10,
+        "hits": 2,
+        "rate": 0.2
+      },
+      "hard_negative": {
+        "attempts": 10,
+        "false_hits": 0,
+        "false_hit_rate": 0.0,
+        "by_kind": {
+          "entity_swap_lowercase": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "object_swap_lowercase": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "verb_swap": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "number_swap": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "negation": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "proper_noun_sentence_start": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "system_prompt": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "prior_turn_context": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "task_verb_swap": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "short_entity_swap_lowercase": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          }
+        }
+      },
+      "base_hits": 0,
+      "quality_mean": 42.09,
+      "latency_p50_ms": 21.5,
+      "latency_p95_ms": 30.16,
+      "routing_p50_ms": 15.602,
+      "routing_p95_ms": 24.432,
+      "total_cost_usd": 0.0024465
+    },
+    {
+      "threshold": 0.86,
+      "embedder": "onnx",
+      "requests": 161,
+      "cache_hits": 23,
+      "cache_hit_rate": 0.1429,
+      "expected_hit_rate": 0.7419,
+      "near_duplicate": {
+        "attempts": 21,
+        "hits": 21,
+        "rate": 1.0
+      },
+      "semantic_paraphrase": {
+        "attempts": 10,
+        "hits": 2,
+        "rate": 0.2
+      },
+      "hard_negative": {
+        "attempts": 10,
+        "false_hits": 0,
+        "false_hit_rate": 0.0,
+        "by_kind": {
+          "entity_swap_lowercase": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "object_swap_lowercase": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "verb_swap": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "number_swap": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "negation": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "proper_noun_sentence_start": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "system_prompt": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "prior_turn_context": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "task_verb_swap": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "short_entity_swap_lowercase": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          }
+        }
+      },
+      "base_hits": 0,
+      "quality_mean": 42.09,
+      "latency_p50_ms": 22.09,
+      "latency_p95_ms": 33.69,
+      "routing_p50_ms": 16.639,
+      "routing_p95_ms": 26.638,
+      "total_cost_usd": 0.0024465
+    },
+    {
+      "threshold": 0.9,
+      "embedder": "onnx",
+      "requests": 161,
+      "cache_hits": 21,
+      "cache_hit_rate": 0.1304,
+      "expected_hit_rate": 0.6774,
+      "near_duplicate": {
+        "attempts": 21,
+        "hits": 21,
+        "rate": 1.0
+      },
+      "semantic_paraphrase": {
+        "attempts": 10,
+        "hits": 0,
+        "rate": 0.0
+      },
+      "hard_negative": {
+        "attempts": 10,
+        "false_hits": 0,
+        "false_hit_rate": 0.0,
+        "by_kind": {
+          "entity_swap_lowercase": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "object_swap_lowercase": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "verb_swap": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "number_swap": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "negation": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "proper_noun_sentence_start": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "system_prompt": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "prior_turn_context": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "task_verb_swap": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          },
+          "short_entity_swap_lowercase": {
+            "attempts": 1,
+            "false_hits": 0,
+            "false_hit_rate": 0.0
+          }
+        }
+      },
+      "base_hits": 0,
+      "quality_mean": 42.13,
+      "latency_p50_ms": 24.08,
+      "latency_p95_ms": 32.61,
+      "routing_p50_ms": 17.919,
+      "routing_p95_ms": 25.91,
+      "total_cost_usd": 0.0024807
+    }
+  ]
+}

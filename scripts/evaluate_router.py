@@ -116,6 +116,14 @@ def main() -> None:
     transformer_info = doc.get("transformer")
     transformer_backend = None
     if transformer_info and (args.model_dir / "config.json").exists():
+        # The trained artifact carries its own metrics.json. Merge it so the
+        # report describes the current weights, not a previous encoder run.
+        artifact_metrics_path = args.model_dir / "metrics.json"
+        if artifact_metrics_path.exists():
+            artifact_transformer = json.loads(artifact_metrics_path.read_text(encoding="utf-8")).get("transformer", {})
+            if artifact_transformer:
+                transformer_info = {**transformer_info, **artifact_transformer}
+                doc["transformer"] = transformer_info
         max_length = int(transformer_info.get("max_length", 192))
         transformer_backend = TransformerHardnessBackend(args.model_dir, max_length=max_length)
         transformer_threshold = float(transformer_info["threshold"])

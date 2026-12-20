@@ -401,6 +401,14 @@ def format_router_report(metrics: dict) -> str:
             )
         lines.append("")
     if transformer:
+        device = str(transformer.get("device", "cpu"))
+        if device == "cuda":
+            hardware = f"CUDA ({transformer.get('gpu_name', 'GPU')})"
+        else:
+            hardware = f"{metrics['environment']['cpu_count']} logical CPUs"
+        best_epoch = transformer.get("best_epoch")
+        selection = transformer.get("selection_metric", "validation loss")
+        best_epoch_text = f", best epoch {best_epoch} by validation {selection}" if best_epoch is not None else ""
         lines += [
             "## Fine-tuning setup",
             "",
@@ -410,10 +418,11 @@ def format_router_report(metrics: dict) -> str:
             if transformer["trainable_layers"]
             else f"- Trainable: full model ({transformer['total_params']:,} parameters).",
             f"- Train examples: {transformer['train_examples']} (validation {transformer['validation_examples']}, test {transformer['test_examples']}).",
-            f"- Epochs: {transformer['epochs']}, batch size: {transformer['batch_size']}, max length: {transformer['max_length']} tokens, "
+            f"- Epochs: {transformer['epochs']}{best_epoch_text}, batch size: {transformer['batch_size']}, max length: {transformer['max_length']} tokens, "
             f"truncation: {transformer.get('truncation', 'head')}, class weights: {transformer.get('class_weights', 'none')}, "
-            f"learning rate: {transformer['learning_rate']}, Torch threads: {transformer['threads']}.",
-            f"- Training time: {transformer['train_seconds']:.1f} s on {metrics['environment']['cpu_count']} logical CPUs.",
+            f"learning rate: {transformer['learning_rate']}, weight decay: {transformer.get('weight_decay', 'n/a')}, "
+            f"warmup ratio: {transformer.get('warmup_ratio', 'n/a')}, Torch threads: {transformer['threads']}.",
+            f"- Training time: {transformer['train_seconds']:.1f} s on {hardware}, dtype: {transformer.get('train_dtype', 'float32')}.",
             "",
             "| Epoch | Train loss | Validation accuracy | Validation macro-F1 | Validation AUROC | Seconds |",
             "|---:|---:|---:|---:|---:|---:|",
