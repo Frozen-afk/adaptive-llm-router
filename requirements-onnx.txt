@@ -1,0 +1,6 @@
+# Optional ONNX paths: ROUTER_BACKEND=onnx and CACHE_EMBEDDER=onnx.
+# No model weights are included; point the app at local model files.
+-r requirements.txt
+onnxruntime>=1.18,<2
+numpy>=1.26,<3
+tokenizers>=0.20,<1

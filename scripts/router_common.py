@@ -19,6 +19,11 @@ SOURCE_URL = (
 )
 SOURCE_NAME = "agie-ai/lmsys-chatbot_arena_conversations (public mirror of lmsys/chatbot_arena_conversations)"
 STRONG_MODELS = ("gpt-4", "claude-v1")
+TIE_OUTCOMES = ("tie", "tie (bothbad)")
+LABEL_RULE = (
+    "hard (1) when gpt-4 or claude-v1 wins a decisive pair; easy (0) when the other model "
+    "wins or the outcome is a tie"
+)
 DEFAULT_DATA_PATH = ROOT / "data" / "arena.parquet"
 PROCESSED_DIR = ROOT / "data" / "processed"
 
@@ -52,11 +57,15 @@ def _normalise_prompt(text: str) -> str:
 
 
 def load_examples(path: Path, strong_models: tuple[str, ...] = STRONG_MODELS) -> tuple[list[dict], dict]:
-    """Load LMSYS rows and weak-label them: hard = a strong model won the pair.
+    """Load LMSYS rows and weak-label them from strong-vs-weak outcomes.
 
-    Filters: English, first turn, decisive winner, exactly one side is a strong
-    model (gpt-4 or claude-v1), non-empty prompt <= 8000 characters. Exact
-    duplicate prompts are grouped; conflicting-label groups are dropped.
+    hard (1) = the strong model (gpt-4 or claude-v1) won the pair.
+    easy (0) = the weak model won, or the pair was a tie (including
+    'tie (bothbad)'), because routing to the cheap model did not lose quality.
+
+    Filters: English, first turn, winner present, exactly one side is a strong
+    model, non-empty prompt <= 8000 characters. Exact duplicate prompts are
+    grouped; conflicting-label groups are dropped.
     """
     import pyarrow.parquet as pq
 
@@ -71,7 +80,8 @@ def load_examples(path: Path, strong_models: tuple[str, ...] = STRONG_MODELS) ->
     for row in rows:
         if row["turn"] != 1 or row["language"] != "English":
             continue
-        if row["winner"] not in ("model_a", "model_b"):
+        winner = row["winner"]
+        if winner not in ("model_a", "model_b") and winner not in TIE_OUTCOMES:
             continue
         model_a, model_b = row["model_a"], row["model_b"]
         if (model_a in strong) == (model_b in strong):
@@ -84,12 +94,20 @@ def load_examples(path: Path, strong_models: tuple[str, ...] = STRONG_MODELS) ->
         if not prompt or len(prompt) > 8000:
             continue
         eligible += 1
-        winner_model = model_a if row["winner"] == "model_a" else model_b
+        if winner in TIE_OUTCOMES:
+            label = 0
+            winner_model = "tie"
+            outcome = winner
+        else:
+            winner_model = model_a if winner == "model_a" else model_b
+            label = 1 if winner_model in strong else 0
+            outcome = "strong_win" if label == 1 else "weak_win"
         record = {
             "id": row["question_id"],
             "text": prompt,
-            "label": 1 if winner_model in strong else 0,
-            "label_name": "hard" if winner_model in strong else "easy",
+            "label": label,
+            "label_name": "hard" if label == 1 else "easy",
+            "outcome": outcome,
             "model_a": model_a,
             "model_b": model_b,
             "winner_model": winner_model,
@@ -107,15 +125,23 @@ def load_examples(path: Path, strong_models: tuple[str, ...] = STRONG_MODELS) ->
         duplicate_rows += len(records) - 1
         examples.append(sorted(records, key=lambda record: record["id"])[0])
     examples.sort(key=lambda record: (record["label"], record["id"]))
+    outcome_counts: dict[str, int] = defaultdict(int)
+    for record in examples:
+        outcome_counts[str(record.get("outcome", "unknown"))] += 1
     stats = {
         "source_rows": len(rows),
         "eligible_strong_vs_weak_pairs": eligible,
         "unique_after_dedup": len(examples),
         "conflicting_label_groups_dropped": conflicting,
         "duplicate_rows_removed": duplicate_rows,
-        "label_rule": "hard (1) when gpt-4 or claude-v1 wins; easy (0) when the other model wins",
+        "label_rule": LABEL_RULE,
+        "outcome_counts": dict(sorted(outcome_counts.items())),
+        "class_counts": {
+            "easy": sum(1 for record in examples if record["label"] == 0),
+            "hard": sum(1 for record in examples if record["label"] == 1),
+        },
         "strong_models": list(strong_models),
-        "filters": "English, turn=1, decisive winner, exactly one side in strong models, prompt 1..8000 chars",
+        "filters": "English, turn=1, winner present (including tie and tie (bothbad)), exactly one side in strong models, prompt 1..8000 chars",
     }
     return examples, stats
 
@@ -123,27 +149,36 @@ def load_examples(path: Path, strong_models: tuple[str, ...] = STRONG_MODELS) ->
 def make_splits(
     examples: list[dict],
     seed: int = 42,
-    hard_to_easy_ratio: float = 2.0,
+    hard_to_easy_ratio: float | None = None,
     train_fraction: float = 0.70,
     val_fraction: float = 0.15,
 ) -> dict[str, list[dict]]:
-    """Balance, shuffle and stratify. The test split is never used for tuning."""
+    """Stratified natural split. The test split is never resampled or tuned on.
+
+    Class imbalance is handled by class weights (or, optionally, by capping
+    hard examples in the training split only via ``hard_to_easy_ratio``). The
+    validation and test splits keep the natural hard:easy proportion.
+    """
     rng = random.Random(seed)
     easy = sorted([e for e in examples if e["label"] == 0], key=lambda e: e["id"])
     hard = sorted([e for e in examples if e["label"] == 1], key=lambda e: e["id"])
     rng.shuffle(easy)
     rng.shuffle(hard)
-    keep_hard = min(len(hard), int(round(hard_to_easy_ratio * len(easy))))
-    hard = hard[:keep_hard]
 
     splits = {"train": [], "validation": [], "test": []}
-    for label, group in ((0, easy), (1, hard)):
+    for group in (easy, hard):
         n = len(group)
         n_train = int(n * train_fraction)
         n_val = int(n * val_fraction)
         splits["train"].extend(group[:n_train])
         splits["validation"].extend(group[n_train : n_train + n_val])
         splits["test"].extend(group[n_train + n_val :])
+    if hard_to_easy_ratio is not None:
+        train_easy = [item for item in splits["train"] if item["label"] == 0]
+        train_hard = [item for item in splits["train"] if item["label"] == 1]
+        keep_hard = min(len(train_hard), int(round(hard_to_easy_ratio * len(train_easy))))
+        rng.shuffle(train_hard)
+        splits["train"] = train_easy + train_hard[:keep_hard]
     for name in splits:
         rng.shuffle(splits[name])
     return splits
@@ -319,8 +354,12 @@ def format_router_report(metrics: dict) -> str:
         f"- Rows: {dataset['source_rows']} total, {dataset['eligible_strong_vs_weak_pairs']} eligible strong-vs-weak pairs, "
         f"{dataset['unique_after_dedup']} unique prompts after dedup "
         f"({dataset['conflicting_label_groups_dropped']} conflicting groups dropped).",
-        f"- Balancing: hard:easy = {dataset['balancing']['hard_to_easy_ratio']}:1, seed {dataset['seed']}.",
-        f"- Split sizes: train {dataset['split_sizes']['train']}, validation {dataset['split_sizes']['validation']}, test {dataset['split_sizes']['test']}.",
+        f"- Outcomes: {dataset.get('outcome_counts', 'n/a')}.",
+        f"- Balancing: {dataset['balancing'].get('strategy', 'n/a')} "
+        f"(train hard:easy {dataset['balancing'].get('train_hard_to_easy_ratio', 'n/a')}:1, "
+        f"test hard:easy {dataset['balancing'].get('test_hard_to_easy_ratio', 'n/a')}:1, seed {dataset['seed']}).",
+        f"- Split sizes: train {dataset['split_sizes']['train']}, validation {dataset['split_sizes']['validation']}, test {dataset['split_sizes']['test']} "
+        f"(class counts: {dataset['split_class_counts']}).",
         "",
         "## Accuracy on the held-out test split",
         "",
@@ -329,8 +368,11 @@ def format_router_report(metrics: dict) -> str:
         row("Rules: prompt-length heuristic", baseline["length_heuristic"]["test"], " tokens"),
         row("Baseline: hashed n-gram embedding + logistic regression", baseline["embedding_logreg"]["test"]),
     ]
+    onnx_result = metrics.get("onnx")
     if transformer:
         lines.append(row(f"Fine-tuned encoder: {transformer['model_name']}", transformer["test"]))
+        if onnx_result:
+            lines.append(row("ONNX Runtime encoder (INT8 dynamic quantized)", onnx_result["test"]))
     else:
         lines.append("| Fine-tuned encoder | not trained in this run | | | | | | |")
 
@@ -346,6 +388,7 @@ def format_router_report(metrics: dict) -> str:
             else f"- Trainable: full model ({transformer['total_params']:,} parameters).",
             f"- Train examples: {transformer['train_examples']} (validation {transformer['validation_examples']}, test {transformer['test_examples']}).",
             f"- Epochs: {transformer['epochs']}, batch size: {transformer['batch_size']}, max length: {transformer['max_length']} tokens, "
+            f"truncation: {transformer.get('truncation', 'head')}, class weights: {transformer.get('class_weights', 'none')}, "
             f"learning rate: {transformer['learning_rate']}, Torch threads: {transformer['threads']}.",
             f"- Training time: {transformer['train_seconds']:.1f} s on {metrics['environment']['cpu_count']} logical CPUs.",
             "",
@@ -370,7 +413,11 @@ def format_router_report(metrics: dict) -> str:
             "| Router | Samples | p50 | p95 | Mean |",
             "|---|---:|---:|---:|---:|",
         ]
-        for key, label in (("embedding_logreg", "Hashed embedding + logistic regression"), ("transformer", "Fine-tuned DeBERTa-v3-xsmall")):
+        for key, label in (
+            ("embedding_logreg", "Hashed embedding + logistic regression"),
+            ("transformer", "Fine-tuned DeBERTa-v3-xsmall (PyTorch)"),
+            ("onnx", "Fine-tuned encoder (ONNX Runtime INT8)"),
+        ):
             entry = latency.get(key)
             if not entry:
                 continue

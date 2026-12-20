@@ -4,8 +4,12 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import json
+import random
+import re
 from collections import Counter
 from dataclasses import dataclass
+from typing import AsyncIterator
 
 import httpx
 
@@ -22,10 +26,38 @@ class Completion:
     finish_reason: str = "stop"
 
 
+@dataclass
+class StreamChunk:
+    """One piece of a streamed completion, or final finish/usage metadata."""
+
+    content: str = ""
+    finish_reason: str | None = None
+    prompt_tokens: int | None = None
+    completion_tokens: int | None = None
+
+
+_RETRYABLE_UPSTREAM_STATUS = {429}
+
+
+def _is_retryable_status(status_code: int) -> bool:
+    return status_code in _RETRYABLE_UPSTREAM_STATUS or 500 <= status_code <= 599
+
+
 class ProviderError(RuntimeError):
-    def __init__(self, message: str, status_code: int = 502) -> None:
+    def __init__(
+        self,
+        message: str,
+        status_code: int = 502,
+        *,
+        upstream_status: int | None = None,
+        retryable: bool | None = None,
+    ) -> None:
         super().__init__(message)
         self.status_code = status_code
+        self.upstream_status = upstream_status
+        if retryable is None:
+            retryable = status_code == 429 or status_code >= 500
+        self.retryable = bool(retryable)
 
 
 # A tiny deterministic answer bank for the preloaded demo prompts. It is not a
@@ -127,7 +159,7 @@ _KNOWLEDGE: list[dict] = [
         "triggers": ("train travels 240", "speeds up by 20"),
         "small": "The train travels 240 km first, then 0.20 more per hour, so add the two distances.",
         "strong": (
-            "The train travels 504 km in total.\n\n"
+            "The train travels 585.6 km in total.\n\n"
             "Steps:\n"
             "1. First leg: 240 km in 2.5 hours, so speed = 240 / 2.5 = 96 km/h.\n"
             "2. New speed: 96 x 1.20 = 115.2 km/h.\n"
@@ -271,7 +303,9 @@ class MockProvider:
             return "small"
         return "strong"
 
-    async def complete(self, model: str, messages: list[dict], params: dict | None = None) -> Completion:
+    async def complete(
+        self, model: str, messages: list[dict], params: dict | None = None, tier: str | None = None
+    ) -> Completion:
         self.calls += 1
         tier = self.tier_for(model)
         delay_ms = self.settings.mock_strong_latency_ms if tier == "strong" else self.settings.mock_small_latency_ms
@@ -292,6 +326,21 @@ class MockProvider:
             prompt_tokens=estimate_tokens(prompt_text) + 4,
             completion_tokens=estimate_tokens(content),
             finish_reason="stop",
+        )
+
+    async def stream(
+        self, model: str, messages: list[dict], params: dict | None = None, tier: str | None = None
+    ) -> AsyncIterator[StreamChunk]:
+        completion = await self.complete(model, messages, params, tier)
+        pieces = re.findall(r"\S+\s*", completion.content)
+        if not pieces and completion.content:
+            pieces = [completion.content]
+        for index in range(0, len(pieces), 3):
+            yield StreamChunk(content="".join(pieces[index:index + 3]))
+        yield StreamChunk(
+            finish_reason=completion.finish_reason,
+            prompt_tokens=completion.prompt_tokens,
+            completion_tokens=completion.completion_tokens,
         )
 
     async def aclose(self) -> None:
@@ -323,10 +372,133 @@ class OpenAICompatibleProvider:
             return self._strong_base, self._strong_key
         return self._small_base, self._small_key
 
-    async def complete(self, model: str, messages: list[dict], params: dict | None = None) -> Completion:
+    @property
+    def _attempts(self) -> int:
+        return max(0, int(self.settings.upstream_max_retries)) + 1
+
+    def _retry_delay(self, attempt: int) -> float:
+        base = max(0.0, float(self.settings.upstream_retry_base_delay))
+        cap = max(0.0, float(self.settings.upstream_retry_max_delay))
+        delay = min(cap, base * (2 ** attempt))
+        # Full jitter with a lower bound of half the exponential delay.
+        return delay * random.uniform(0.5, 1.0)
+
+    @staticmethod
+    def _upstream_error(status_code: int, detail: str) -> ProviderError:
+        return ProviderError(
+            f"Upstream returned HTTP {status_code}: {detail[:500]}",
+            502,
+            upstream_status=status_code,
+            retryable=_is_retryable_status(status_code),
+        )
+
+    async def _post_with_retries(self, url: str, payload: dict, headers: dict) -> httpx.Response:
+        attempts = self._attempts
+        last_error: ProviderError | None = None
+        for attempt in range(attempts):
+            try:
+                response = await self._client.post(url, json=payload, headers=headers)
+            except httpx.HTTPError as exc:
+                last_error = ProviderError(f"Upstream request failed: {exc}", 502, retryable=True)
+                if attempt + 1 < attempts:
+                    await asyncio.sleep(self._retry_delay(attempt))
+                    continue
+                raise last_error from exc
+            if _is_retryable_status(response.status_code):
+                last_error = self._upstream_error(response.status_code, response.text)
+                if attempt + 1 < attempts:
+                    await asyncio.sleep(self._retry_delay(attempt))
+                    continue
+                raise last_error
+            if response.status_code >= 400:
+                raise self._upstream_error(response.status_code, response.text)
+            return response
+        if last_error is not None:
+            raise last_error
+        raise ProviderError("Upstream request failed", 502, retryable=True)
+
+    async def _open_stream(self, url: str, payload: dict, headers: dict) -> httpx.Response:
+        attempts = self._attempts
+        last_error: ProviderError | None = None
+        for attempt in range(attempts):
+            request = self._client.build_request("POST", url, json=payload, headers=headers)
+            try:
+                response = await self._client.send(request, stream=True)
+            except httpx.HTTPError as exc:
+                last_error = ProviderError(f"Upstream request failed: {exc}", 502, retryable=True)
+                if attempt + 1 < attempts:
+                    await asyncio.sleep(self._retry_delay(attempt))
+                    continue
+                raise last_error from exc
+            if _is_retryable_status(response.status_code):
+                detail = (await response.aread()).decode("utf-8", "replace")
+                await response.aclose()
+                last_error = self._upstream_error(response.status_code, detail)
+                if attempt + 1 < attempts:
+                    await asyncio.sleep(self._retry_delay(attempt))
+                    continue
+                raise last_error
+            if response.status_code >= 400:
+                detail = (await response.aread()).decode("utf-8", "replace")
+                await response.aclose()
+                raise self._upstream_error(response.status_code, detail)
+            return response
+        if last_error is not None:
+            raise last_error
+        raise ProviderError("Upstream request failed", 502, retryable=True)
+
+    @staticmethod
+    def _parse_stream_event(event: str) -> tuple[bool, StreamChunk | None]:
+        if not event or event == "[DONE]":
+            return event == "[DONE]", None
+        try:
+            data = json.loads(event)
+        except ValueError as exc:
+            raise ProviderError("Upstream returned an invalid streaming event", 502) from exc
+        if not isinstance(data, dict):
+            return False, None
+        choices = data.get("choices") or []
+        usage = data.get("usage") or {}
+        content = ""
+        finish_reason = None
+        if choices and isinstance(choices[0], dict):
+            choice = choices[0]
+            delta = choice.get("delta") or {}
+            raw_content = delta.get("content") if isinstance(delta, dict) else None
+            if isinstance(raw_content, list):
+                content = "".join(
+                    str(part.get("text") or "") for part in raw_content if isinstance(part, dict)
+                )
+            elif raw_content is not None:
+                content = str(raw_content)
+            finish_reason = choice.get("finish_reason")
+        prompt_tokens = usage.get("prompt_tokens") if isinstance(usage, dict) else None
+        completion_tokens = usage.get("completion_tokens") if isinstance(usage, dict) else None
+        if not content and not finish_reason and prompt_tokens is None and completion_tokens is None:
+            return False, None
+        return False, StreamChunk(
+            content=content,
+            finish_reason=finish_reason,
+            prompt_tokens=int(prompt_tokens) if prompt_tokens is not None else None,
+            completion_tokens=int(completion_tokens) if completion_tokens is not None else None,
+        )
+
+    def _endpoint_for(self, model: str, tier: str | None = None) -> tuple[str, str]:
+        if tier in {"small", "strong"}:
+            return self._endpoint(tier)
+        # Explicit passthrough requests use the default OpenAI-compatible
+        # endpoint unless the caller asked for the configured small model (which
+        # may live on its own local endpoint). This keeps cloud models such as
+        # gpt-4.1-mini off a local Ollama server when only SMALL_BASE_URL is set.
+        if model == self.settings.small_model:
+            return self._small_base, self._small_key
+        return self.settings.openai_base_url.rstrip("/"), self.settings.openai_api_key
+
+    async def complete(
+        self, model: str, messages: list[dict], params: dict | None = None, tier: str | None = None
+    ) -> Completion:
         params = params or {}
-        tier = "strong" if model == self.settings.strong_model else "small"
-        base_url, api_key = self._endpoint(tier)
+        base_url, api_key = self._endpoint_for(model, tier)
         if not base_url:
             raise ProviderError("No upstream base URL is configured", 500)
         payload: dict = {"model": model, "messages": messages, "stream": False}
@@ -336,13 +508,7 @@ class OpenAICompatibleProvider:
         headers = {"Content-Type": "application/json"}
         if api_key:
             headers["Authorization"] = f"Bearer {api_key}"
-        try:
-            response = await self._client.post(f"{base_url}/chat/completions", json=payload, headers=headers)
-        except httpx.HTTPError as exc:
-            raise ProviderError(f"Upstream request failed: {exc}", 502) from exc
-        if response.status_code >= 400:
-            detail = response.text[:500]
-            raise ProviderError(f"Upstream returned HTTP {response.status_code}: {detail}", 502)
+        response = await self._post_with_retries(f"{base_url}/chat/completions", payload, headers)
         try:
             data = response.json()
             choice = data["choices"][0]
@@ -360,6 +526,47 @@ class OpenAICompatibleProvider:
             completion_tokens=int(usage.get("completion_tokens") or estimate_tokens(content)),
             finish_reason=choice.get("finish_reason") or "stop",
         )
+
+    async def stream(
+        self, model: str, messages: list[dict], params: dict | None = None, tier: str | None = None
+    ) -> AsyncIterator[StreamChunk]:
+        params = params or {}
+        base_url, api_key = self._endpoint_for(model, tier)
+        if not base_url:
+            raise ProviderError("No upstream base URL is configured", 500)
+        payload: dict = {"model": model, "messages": messages, "stream": True}
+        for field in _PASSTHROUGH_FIELDS:
+            if params.get(field) is not None:
+                payload[field] = params[field]
+        headers = {"Content-Type": "application/json", "Accept": "text/event-stream"}
+        if api_key:
+            headers["Authorization"] = f"Bearer {api_key}"
+        response = await self._open_stream(f"{base_url}/chat/completions", payload, headers)
+        buffer: list[str] = []
+        try:
+            async for line in response.aiter_lines():
+                if line == "":
+                    if not buffer:
+                        continue
+                    event = "\n".join(buffer)
+                    buffer = []
+                elif line.startswith("data:"):
+                    buffer.append(line[5:].lstrip())
+                    continue
+                else:
+                    # Comments, event names and ids are not content.
+                    continue
+                done, chunk = self._parse_stream_event(event)
+                if chunk is not None:
+                    yield chunk
+                if done:
+                    return
+            if buffer:
+                _done, chunk = self._parse_stream_event("\n".join(buffer))
+                if chunk is not None:
+                    yield chunk
+        finally:
+            await response.aclose()
 
     async def aclose(self) -> None:
         await self._client.aclose()

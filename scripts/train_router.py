@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import inspect
 import json
 import os
 import platform
@@ -57,6 +58,7 @@ from router_common import (  # noqa: E402
     tune_threshold,
     utc_now,
 )
+from router.classifier import encode_texts_head_tail  # noqa: E402
 from router.features import ROUTER_HASH_DIM, difficulty_features  # noqa: E402
 
 
@@ -75,7 +77,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--epochs", type=int, default=2)
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--eval-batch-size", type=int, default=32)
-    parser.add_argument("--max-length", type=int, default=96)
+    parser.add_argument("--max-length", type=int, default=256)
     parser.add_argument("--trainable-layers", type=int, default=4, help="Unfreeze only the last N encoder layers (0 = full model)")
     parser.add_argument("--learning-rate", type=float, default=2e-5)
     parser.add_argument("--weight-decay", type=float, default=0.01)
@@ -88,6 +90,14 @@ def parse_args() -> argparse.Namespace:
 def seed_everything(seed: int) -> None:
     random.seed(seed)
     os.environ["PYTHONHASHSEED"] = str(seed)
+
+
+def _portable_path(path: Path) -> str:
+    """Store repo-relative paths (never a local /workspace or home path)."""
+    try:
+        return path.resolve().relative_to(ROOT).as_posix()
+    except ValueError:
+        return path.name
 
 
 def _subset(records: list[dict], limit: int, seed: int, salt: int) -> list[dict]:
@@ -143,14 +153,27 @@ def train_encoder(train, val, test, args: argparse.Namespace, model_name: str) -
     trainable_params = sum(parameter.numel() for parameter in model.parameters() if parameter.requires_grad)
     trainable = [parameter for parameter in model.parameters() if parameter.requires_grad]
 
+    # Inverse-frequency class weights: the natural split is about 2:1 hard:easy.
+    train_easy = sum(1 for item in train if item["label"] == 0)
+    train_hard = sum(1 for item in train if item["label"] == 1)
+    total_train = max(1, len(train))
+    class_weights = torch.tensor(
+        [
+            total_train / (2.0 * train_easy) if train_easy else 0.0,
+            total_train / (2.0 * train_hard) if train_hard else 0.0,
+        ],
+        dtype=torch.float32,
+    )
+    loss_fn = torch.nn.CrossEntropyLoss(weight=class_weights)
+    print(
+        f"[encoder] class weights easy={float(class_weights[0]):.3f} hard={float(class_weights[1]):.3f} "
+        f"truncation=head_tail max_length={args.max_length}",
+        flush=True,
+    )
+
     def collate(batch):
-        encoded = tokenizer(
-            [item["text"] for item in batch],
-            truncation=True,
-            max_length=args.max_length,
-            padding=True,
-            return_tensors="pt",
-        )
+        raw = encode_texts_head_tail(tokenizer, [item["text"] for item in batch], args.max_length)
+        encoded = {name: torch.tensor(values, dtype=torch.long) for name, values in raw.items()}
         encoded["labels"] = torch.tensor([item["label"] for item in batch], dtype=torch.long)
         return encoded
 
@@ -171,13 +194,8 @@ def train_encoder(train, val, test, args: argparse.Namespace, model_name: str) -
         with torch.inference_mode():
             for start in range(0, len(texts), args.eval_batch_size):
                 batch_texts = texts[start : start + args.eval_batch_size]
-                encoded = tokenizer(
-                    batch_texts,
-                    truncation=True,
-                    max_length=args.max_length,
-                    padding=True,
-                    return_tensors="pt",
-                )
+                raw = encode_texts_head_tail(tokenizer, batch_texts, args.max_length)
+                encoded = {name: torch.tensor(values, dtype=torch.long) for name, values in raw.items()}
                 logits = model(**encoded).logits
                 probabilities = torch.softmax(logits, dim=-1)[:, 1]
                 outputs.extend(float(value) for value in probabilities.cpu().tolist())
@@ -218,7 +236,8 @@ def train_encoder(train, val, test, args: argparse.Namespace, model_name: str) -
         for step, batch in enumerate(loader, start=1):
             labels = batch.pop("labels")
             optimizer.zero_grad(set_to_none=True)
-            loss = model(**batch, labels=labels).loss
+            logits = model(**batch).logits
+            loss = loss_fn(logits, labels)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(trainable, 1.0)
             optimizer.step()
@@ -258,7 +277,8 @@ def train_encoder(train, val, test, args: argparse.Namespace, model_name: str) -
     train_seconds = time.perf_counter() - training_start
     model.load_state_dict(best_state)
 
-    # Evaluate the float32 model, then save a float16 copy for faster CPU inference.
+    # Evaluate and keep float32: float16 on CPU is slow and was only an
+    # unverified assumption. The ONNX INT8 export is the fast CPU path.
     test_probabilities = predict([item["text"] for item in test])
     test_predictions = predictions_from_probabilities(test_probabilities, best_threshold)
     test_metrics = classification_metrics(y_test, test_predictions, test_probabilities, best_threshold)
@@ -268,16 +288,21 @@ def train_encoder(train, val, test, args: argparse.Namespace, model_name: str) -
         flush=True,
     )
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    model = model.half()
     model.save_pretrained(args.out_dir)
     tokenizer.save_pretrained(args.out_dir)
     result = {
         "model_name": model_name,
-        "model_dir": str(args.out_dir),
+        "model_dir": _portable_path(args.out_dir),
         "epochs": args.epochs,
         "batch_size": args.batch_size,
         "eval_batch_size": args.eval_batch_size,
         "max_length": args.max_length,
+        "truncation": "head_tail",
+        "class_weights": {
+            "easy": round(float(class_weights[0]), 4),
+            "hard": round(float(class_weights[1]), 4),
+            "method": "inverse class frequency: n / (2 * n_class)",
+        },
         "trainable_layers": args.trainable_layers,
         "trainable_params": trainable_params,
         "total_params": total_params,
@@ -294,7 +319,7 @@ def train_encoder(train, val, test, args: argparse.Namespace, model_name: str) -
         "test": test_metrics,
         "train_seconds": round(train_seconds, 1),
         "train_dtype": "float32",
-        "saved_inference_dtype": "float16",
+        "saved_inference_dtype": "float32",
         "epoch_history": epoch_history,
         "seed": args.seed,
     }
@@ -352,12 +377,26 @@ def main() -> None:
 
     feature_start = time.perf_counter()
     x_train, x_val, x_test = build_features(train_texts), build_features(val_texts), build_features(test_texts)
+    # Capture this before encoder training starts; otherwise it would include
+    # hundreds of seconds of DeBERTa training time.
+    baseline_feature_seconds = time.perf_counter() - feature_start
+    logreg_params = inspect.signature(LogisticRegression).parameters
+    if "alpha" in logreg_params:
+        # scikit-learn >= 1.10: alpha = 1 / C, and C is deprecated.
+        penalty_kwargs: dict = {"alpha": 1.0 / args.logreg_c}
+        penalty_label = f"alpha=1/C={1.0 / args.logreg_c}"
+    elif "C" in logreg_params:
+        # Older scikit-learn releases only accept C.
+        penalty_kwargs = {"C": args.logreg_c}
+        penalty_label = f"C={args.logreg_c}"
+    else:
+        raise RuntimeError("LogisticRegression has neither alpha nor C; check scikit-learn")
     classifier = LogisticRegression(
-        alpha=1.0 / args.logreg_c,
         class_weight="balanced",
         max_iter=3000,
         solver="lbfgs",
         random_state=args.seed,
+        **penalty_kwargs,
     )
     baseline_start = time.perf_counter()
     classifier.fit(x_train, y_train)
@@ -382,9 +421,9 @@ def main() -> None:
         "metrics": {"validation": embedding_val, "test": embedding_test},
         "training": {
             "examples": len(train),
-            "method": "scikit-learn LogisticRegression(alpha=1/C, C=%s, class_weight='balanced', solver='lbfgs')" % args.logreg_c,
+            "method": f"scikit-learn LogisticRegression({penalty_label}, class_weight='balanced', solver='lbfgs')",
             "fit_seconds": round(baseline_fit_seconds, 3),
-            "feature_seconds": round(time.perf_counter() - feature_start, 3),
+            "feature_seconds": round(baseline_feature_seconds, 3),
             "seed": args.seed,
         },
     }
@@ -409,16 +448,25 @@ def main() -> None:
         print("[encoder] skipped (--skip-transformer)", flush=True)
 
     sections = ", ".join(f"{name}={len(group)}" for name, group in splits.items())
+    train_ratio = split_class_counts["train"]["hard"] / max(1, split_class_counts["train"]["easy"])
+    test_ratio = split_class_counts["test"]["hard"] / max(1, split_class_counts["test"]["easy"])
     metrics_doc = {
         "generated_utc": utc_now(),
         "dataset": {
             "source": SOURCE_NAME,
             "source_url": SOURCE_URL,
             "sha256": data_hash,
-            "data_path": str(data_path),
-            "processed_path": str(processed_path),
+            "data_path": _portable_path(data_path),
+            "processed_path": _portable_path(processed_path),
             "seed": args.seed,
-            "balancing": {"hard_to_easy_ratio": 2.0, "note": "hard class randomly undersampled to 2x easy; test is drawn from the same balanced pool"},
+            "balancing": {
+                "strategy": (
+                    "natural stratified 70/15/15 split; class weights handle imbalance; "
+                    "no hard undersampling"
+                ),
+                "train_hard_to_easy_ratio": round(train_ratio, 3),
+                "test_hard_to_easy_ratio": round(test_ratio, 3),
+            },
             "split_sizes": split_sizes,
             "split_class_counts": split_class_counts,
             "full_pool_sizes": {name: len(group) for name, group in splits.items()},
@@ -427,13 +475,13 @@ def main() -> None:
         "baseline": {
             "length_heuristic": {"threshold": length_threshold, "validation": length_val, "test": length_test},
             "embedding_logreg": {
-                "artifact": str(args.baseline_out.relative_to(ROOT)) if args.baseline_out.is_relative_to(ROOT) else str(args.baseline_out),
+                "artifact": _portable_path(args.baseline_out),
                 "hash_dim": ROUTER_HASH_DIM,
                 "threshold": embedding_threshold,
                 "validation": embedding_val,
                 "test": embedding_test,
                 "fit_seconds": round(baseline_fit_seconds, 3),
-                "feature_seconds": round(time.perf_counter() - feature_start, 3),
+                "feature_seconds": round(baseline_feature_seconds, 3),
                 "runtime_vs_sklearn_max_abs_delta": runtime_delta,
             },
         },
@@ -447,9 +495,11 @@ def main() -> None:
             "transformers": _version("transformers"),
             "scikit_learn": _version("sklearn"),
             "numpy": _version("numpy"),
+            "onnxruntime": _version("onnxruntime"),
         },
         "notes": [
-            "Labels are weak proxies from Arena preferences, not ground-truth complexity.",
+            "Labels are weak proxies from Arena preferences: strong-model wins are hard, ties and weak-model wins are easy.",
+            "The validation and test splits keep the natural class ratio; only training uses class weights.",
             "Domain tags are rule-based and are not part of this accuracy table.",
             sections + f" (full pool: { {k: len(v) for k, v in splits.items()} })." if (args.max_train or args.max_eval) else "All balanced examples are used.",
         ],

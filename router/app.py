@@ -2,17 +2,96 @@
 
 from __future__ import annotations
 
+import asyncio
+import json
+import logging
+import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from .config import Settings
 from .providers import ProviderError
 from .service import RequestError, RouterService, should_bypass_cache
+
+logger = logging.getLogger(__name__)
+
+
+class _BodyTooLarge(Exception):
+    pass
+
+
+class MaxBodySizeMiddleware:
+    """Reject request bodies above ``max_bytes`` with a 413 JSON error."""
+
+    def __init__(self, app, max_bytes: int) -> None:
+        self.app = app
+        self.max_bytes = max(0, int(max_bytes))
+
+    async def _reject(self, send) -> None:
+        body = json.dumps(
+            {
+                "error": {
+                    "message": f"Request body exceeds the {self.max_bytes} byte limit.",
+                    "type": "invalid_request_error",
+                    "param": None,
+                    "code": None,
+                }
+            }
+        ).encode("utf-8")
+        await send(
+            {
+                "type": "http.response.start",
+                "status": 413,
+                "headers": [
+                    (b"content-type", b"application/json"),
+                    (b"content-length", str(len(body)).encode("ascii")),
+                ],
+            }
+        )
+        await send({"type": "http.response.body", "body": body})
+
+    async def __call__(self, scope, receive, send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        headers = {key.lower(): value for key, value in scope.get("headers", [])}
+        content_length = headers.get(b"content-length")
+        if content_length is not None:
+            try:
+                if int(content_length) > self.max_bytes:
+                    await self._reject(send)
+                    return
+            except ValueError:
+                pass
+        received = 0
+        response_started = False
+
+        async def limited_receive():
+            nonlocal received
+            message = await receive()
+            if message.get("type") == "http.request":
+                received += len(message.get("body", b""))
+                if received > self.max_bytes:
+                    raise _BodyTooLarge()
+            return message
+
+        async def tracking_send(message) -> None:
+            nonlocal response_started
+            if message.get("type") == "http.response.start":
+                response_started = True
+            await send(message)
+
+        try:
+            await self.app(scope, limited_receive, tracking_send)
+        except _BodyTooLarge:
+            if response_started:
+                raise
+            await self._reject(tracking_send)
 
 
 def _error(status_code: int, message: str, error_type: str = "invalid_request_error") -> JSONResponse:
@@ -56,12 +135,34 @@ def create_app(settings: Settings | None = None, service: RouterService | None =
             allow_credentials=False,
             allow_methods=["*"],
             allow_headers=["*"],
-            expose_headers=["x-router-cache", "x-router-model", "x-router-route", "x-router-routing-ms", "x-router-latency-ms"],
+            expose_headers=[
+                "x-router-cache", "x-router-model", "x-router-route",
+                "x-router-routing-ms", "x-router-latency-ms", "x-router-fallback-from",
+            ],
         )
+    app.add_middleware(MaxBodySizeMiddleware, max_bytes=settings.max_request_bytes)
 
     static_dir = settings.static_dir
     static_dir.mkdir(parents=True, exist_ok=True)
     app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
+
+    def admin_authorized(request: Request) -> bool:
+        expected = settings.admin_api_key
+        if not expected:
+            return True
+        candidate = request.headers.get("x-admin-key")
+        if not candidate:
+            authorization = request.headers.get("authorization", "")
+            if authorization.lower().startswith("bearer "):
+                candidate = authorization[7:].strip()
+        if not candidate:
+            return False
+        return secrets.compare_digest(candidate.encode("utf-8"), expected.encode("utf-8"))
+
+    def admin_error() -> JSONResponse:
+        response = _error(401, "Admin authentication required.", "authentication_error")
+        response.headers["WWW-Authenticate"] = "Bearer"
+        return response
 
     @app.get("/", include_in_schema=False)
     async def demo_page():
@@ -79,6 +180,8 @@ def create_app(settings: Settings | None = None, service: RouterService | None =
             "offline": bool(getattr(svc.provider, "is_mock", False)),
             "router_backend": svc.router.backend.name,
             "cache_enabled": settings.cache_enabled,
+            "cache_backend": (settings.cache_backend or "memory").strip().lower(),
+            "cache_embedder": svc.embedder.name,
             "models": {
                 "auto": settings.auto_model,
                 "small": settings.small_model,
@@ -106,26 +209,64 @@ def create_app(settings: Settings | None = None, service: RouterService | None =
             body = await request.json()
         except Exception:
             return _error(400, "Request body must be valid JSON.")
+        threshold_override: float | None = None
+        raw_threshold = request.headers.get("x-router-threshold")
+        if raw_threshold is not None and raw_threshold.strip() != "":
+            try:
+                threshold_override = float(raw_threshold)
+            except ValueError:
+                return _error(400, "x-router-threshold must be a number between 0 and 1.")
+            if not 0.0 <= threshold_override <= 1.0:
+                return _error(400, "x-router-threshold must be between 0 and 1.")
+        cache_bypass = should_bypass_cache(request.headers.get("x-router-cache"))
+        if isinstance(body, dict) and body.get("stream") is True:
+            try:
+                events, headers = await svc.stream_complete(
+                    body,
+                    cache_bypass=cache_bypass,
+                    router_threshold=threshold_override,
+                )
+            except RequestError as exc:
+                return _error(exc.status_code, str(exc))
+            except ProviderError as exc:
+                return _error(exc.status_code, str(exc), "upstream_error")
+            except Exception as exc:
+                logger.exception("Unhandled error in streaming /v1/chat/completions")
+                return _error(500, f"Internal proxy error: {type(exc).__name__}", "server_error")
+            stream_headers = {
+                **headers,
+                "Cache-Control": "no-cache",
+                "X-Accel-Buffering": "no",
+            }
+            return StreamingResponse(events, media_type="text/event-stream", headers=stream_headers)
         try:
             response, headers = await svc.complete(
                 body,
-                cache_bypass=should_bypass_cache(request.headers.get("x-router-cache")),
+                cache_bypass=cache_bypass,
+                router_threshold=threshold_override,
             )
         except RequestError as exc:
             return _error(exc.status_code, str(exc))
         except ProviderError as exc:
             return _error(exc.status_code, str(exc), "upstream_error")
         except Exception as exc:  # keep the proxy's error shape predictable
+            logger.exception("Unhandled error in /v1/chat/completions")
             return _error(500, f"Internal proxy error: {type(exc).__name__}", "server_error")
         return JSONResponse(content=response, headers=headers)
 
     @app.post("/admin/cache/clear")
-    async def clear_cache() -> dict:
-        svc.clear_cache()
-        return {"cleared": True, "cache": svc.cache.stats()}
+    async def clear_cache(request: Request):
+        if not admin_authorized(request):
+            return admin_error()
+        await asyncio.to_thread(svc.clear_cache)
+        cache_stats = await asyncio.to_thread(svc.cache.stats)
+        return {"cleared": True, "cache": cache_stats}
 
     @app.get("/stats")
-    async def stats() -> JSONResponse:
-        return JSONResponse(content=svc.stats(), headers={"Cache-Control": "no-store"})
+    async def stats(request: Request):
+        if not admin_authorized(request):
+            return admin_error()
+        content = await asyncio.to_thread(svc.stats)
+        return JSONResponse(content=content, headers={"Cache-Control": "no-store"})
 
     return app

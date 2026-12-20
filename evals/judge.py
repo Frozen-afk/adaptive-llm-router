@@ -80,6 +80,47 @@ class JudgeError(RuntimeError):
     pass
 
 
+def parse_judge_json(content: str) -> dict:
+    """Extract the first valid JSON object with balanced braces.
+
+    A non-greedy ``\\{.*?\\}`` regex stops at a closing brace inside the
+    ``reason`` string and breaks valid judge output. This scanner respects
+    JSON strings and escapes, and tries later opening braces if the first
+    candidate is not valid JSON.
+    """
+    starts = [index for index, character in enumerate(content) if character == "{"]
+    for start in starts:
+        depth = 0
+        in_string = False
+        escaped = False
+        for index in range(start, len(content)):
+            character = content[index]
+            if in_string:
+                if escaped:
+                    escaped = False
+                elif character == "\\":
+                    escaped = True
+                elif character == '"':
+                    in_string = False
+                continue
+            if character == '"':
+                in_string = True
+            elif character == "{":
+                depth += 1
+            elif character == "}":
+                depth -= 1
+                if depth == 0:
+                    candidate = content[start : index + 1]
+                    try:
+                        parsed = json.loads(candidate)
+                    except json.JSONDecodeError:
+                        break
+                    if isinstance(parsed, dict):
+                        return parsed
+                    break
+    raise ValueError("judge response did not contain a valid JSON object")
+
+
 class Judge:
     def __init__(
         self,
@@ -98,6 +139,7 @@ class Judge:
         self._client = httpx.Client(timeout=timeout)
         self.calls = 0
         self.failures = 0
+        self.cache_hits = 0
         self._cache: dict[str, float] = {}
 
     @classmethod
@@ -130,12 +172,14 @@ class Judge:
             "base_url": self.base_url,
             "calls": self.calls,
             "fallback_to_offline": self.failures,
-            "cache_hits": len(self._cache),
+            "cache_hits": self.cache_hits,
+            "cache_entries": len(self._cache),
         }
 
     def _score_llm(self, prompt: str, answer: str, reference: str, key_points: list[str]) -> float:
         cache_key = hashlib.sha256(f"{prompt}\n{answer}\n{reference}".encode("utf-8")).hexdigest()
         if cache_key in self._cache:
+            self.cache_hits += 1
             return self._cache[cache_key]
         user = (
             f"Prompt:\n{prompt}\n\nReference answer:\n{reference or '(none)'}\n\n"
@@ -159,10 +203,7 @@ class Judge:
             response = self._client.post(f"{self.base_url}/chat/completions", json=payload, headers=headers)
             response.raise_for_status()
             content = response.json()["choices"][0]["message"]["content"] or ""
-            match = re.search(r"\{.*?\}", content, flags=re.DOTALL)
-            if not match:
-                raise ValueError("judge response did not contain a JSON object")
-            parsed = json.loads(match.group(0))
+            parsed = parse_judge_json(content)
             score = float(parsed["score"])
             if score < 0 or score > 100:
                 raise ValueError("judge score out of range")

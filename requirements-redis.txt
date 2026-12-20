@@ -1,0 +1,4 @@
+# Optional shared cache backend for multi-worker deployments.
+# Set CACHE_BACKEND=redis and REDIS_URL=redis://host:6379/0.
+-r requirements.txt
+redis>=5,<9

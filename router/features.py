@@ -137,30 +137,76 @@ def cosine_similarity(left: list[float] | tuple[float, ...], right: list[float] 
     return max(-1.0, min(1.0, dot / (norm_left * norm_right)))
 
 
-def cache_guard(text: str) -> tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]:
+CacheGuard = tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...], tuple[str, ...]]
+
+# Request words and light fillers that commonly differ between paraphrases.
+# They are ignored only by the guard's content-token check; content nouns such as
+# "string", "list", "france" and "germany" are never ignored.
+_GUARD_GENERIC = {
+    "please", "kindly", "tell", "explain", "describe", "give", "show", "know",
+    "briefly", "quickly", "simple", "simply", "just", "really", "actually",
+    "maybe", "want", "need", "like", "let", "help", "question", "answer",
+    "write", "create", "draft", "solve", "calculate", "compare", "summarize",
+    "define", "city",
+}
+_PROPER_IGNORE = _STOP_WORDS | _NEGATIONS | _GUARD_GENERIC | {
+    "list", "name", "suppose", "imagine", "consider", "discuss", "analyze",
+    "analyse", "evaluate", "find", "build", "make", "implement", "generate",
+}
+
+
+def cache_guard(text: str) -> CacheGuard:
     """Extract anchors that a safe cache hit must preserve.
 
-    Returns sorted (proper_nouns, numbers, negations). Two prompts may share a
-    cached answer only when all three sets match. This blocks common false hits
-    such as "capital of France" vs "capital of Germany".
+    Returns sorted (proper_nouns, numbers, negations, content_tokens). Two
+    prompts may share a cached answer only when all four sets match exactly.
+    Proper nouns are detected at every position, so sentence-initial names are
+    not skipped. Lowercase prompts are protected by the content-token set: a
+    swap such as "capital of france" vs "capital of germany", or "reverse a
+    string" vs "reverse a list", changes the set and blocks the hit.
     """
     raw_tokens = _WORD_RE.findall(text)
     proper: set[str] = set()
     negation: set[str] = set()
-    at_sentence_start = True
     for token in raw_tokens:
         if token in ".!?":
-            at_sentence_start = True
             continue
-        lower = token.lower().rstrip("'")
+        lower = token.lower().replace(_APOSTROPHE, "'")
         if lower in _NEGATIONS:
             negation.add(lower)
-        if at_sentence_start:
-            at_sentence_start = False
-        elif token[0].isupper() and lower != "i":
-            proper.add(lower)
+        base = lower[:-2] if lower.endswith("'s") else lower.rstrip("'")
+        if (
+            token[0].isupper()
+            and base != "i"
+            and base not in _PROPER_IGNORE
+            and base not in _NEGATIONS
+        ):
+            proper.add(base)
     numbers = tuple(sorted(re.findall(r"\b\d+(?:[.,]\d+)*\b", text)))
-    return (tuple(sorted(proper)), numbers, tuple(sorted(negation)))
+    content = tuple(sorted({token for token in content_tokens(text) if token not in _GUARD_GENERIC}))
+    return (tuple(sorted(proper)), numbers, tuple(sorted(negation)), content)
+
+
+def cache_guard_messages(messages: list[dict]) -> CacheGuard:
+    """Build one guard from every message, including system and earlier turns.
+
+    A system-prompt change or an earlier-turn subject change must not reuse a
+    cached answer, so all message contents contribute anchors.
+    """
+    parts: list[str] = []
+    for message in messages:
+        content = message.get("content", "")
+        if isinstance(content, str):
+            parts.append(content)
+        elif isinstance(content, list):
+            for part in content:
+                if isinstance(part, str):
+                    parts.append(part)
+                elif isinstance(part, dict):
+                    text = part.get("text") or part.get("content")
+                    if isinstance(text, str):
+                        parts.append(text)
+    return cache_guard("\n".join(parts))
 
 
 def difficulty_features(text: str, dim: int = ROUTER_HASH_DIM) -> list[float]:

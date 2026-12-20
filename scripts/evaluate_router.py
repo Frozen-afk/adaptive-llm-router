@@ -32,7 +32,12 @@ from router_common import (  # noqa: E402
     predictions_from_probabilities,
     utc_now,
 )
-from router.classifier import LinearHardnessBackend, Router, TransformerHardnessBackend  # noqa: E402
+from router.classifier import (  # noqa: E402
+    LinearHardnessBackend,
+    OnnxHardnessBackend,
+    Router,
+    TransformerHardnessBackend,
+)
 from router.config import ROOT as ROUTER_ROOT, Settings  # noqa: E402
 from router.stats import percentile  # noqa: E402
 
@@ -134,6 +139,43 @@ def main() -> None:
     else:
         print("[eval] transformer artifact not found; skipping encoder evaluation", flush=True)
 
+    # 4) ONNX Runtime INT8 encoder, if it was exported.
+    onnx_backend = None
+    onnx_info = None
+    onnx_export_path = args.model_dir / "onnx_export.json"
+    if transformer_info and (args.model_dir / "model_int8.onnx").exists() and (args.model_dir / "tokenizer.json").exists():
+        try:
+            onnx_backend = OnnxHardnessBackend(args.model_dir)
+            onnx_threshold = float(transformer_info["threshold"])
+            start = time.perf_counter()
+            onnx_probs = [onnx_backend.predict_proba(text) for text in texts]
+            elapsed = time.perf_counter() - start
+            onnx_test = classification_metrics(
+                y_test,
+                predictions_from_probabilities(onnx_probs, onnx_threshold),
+                onnx_probs,
+                onnx_threshold,
+            )
+            onnx_info = {
+                "threshold": onnx_threshold,
+                "max_length": onnx_backend.max_length,
+                "test": onnx_test,
+                "test_inference_seconds_saved_artifact": round(elapsed, 2),
+            }
+            if onnx_export_path.exists():
+                onnx_info.update(json.loads(onnx_export_path.read_text(encoding="utf-8")))
+            doc["onnx"] = onnx_info
+            print(
+                f"[eval] ONNX saved artifact: accuracy={onnx_test['accuracy']:.4f} "
+                f"macro_f1={onnx_test['macro_f1']:.4f} ({elapsed:.1f}s for {len(test)} prompts)",
+                flush=True,
+            )
+        except Exception as exc:
+            print(f"[eval] ONNX evaluation skipped: {type(exc).__name__}: {exc}", flush=True)
+            onnx_backend = None
+    else:
+        print("[eval] ONNX artifact not found; skipping ONNX encoder evaluation", flush=True)
+
     if not args.skip_latency:
         latency = {
             "n_requested": args.latency_samples,
@@ -164,6 +206,17 @@ def main() -> None:
             )
             latency["transformer"] = benchmark_router(trans_router, texts, args.latency_samples, args.seed)
             print(f"[eval] transformer latency: {latency['transformer']}", flush=True)
+        if onnx_backend is not None:
+            print("[eval] benchmarking ONNX Runtime INT8 router...", flush=True)
+            onnx_router = Router(
+                Settings(
+                    router_backend="onnx",
+                    router_model_dir=args.model_dir,
+                    router_baseline_path=args.baseline,
+                )
+            )
+            latency["onnx"] = benchmark_router(onnx_router, texts, args.latency_samples, args.seed)
+            print(f"[eval] ONNX latency: {latency['onnx']}", flush=True)
         doc["latency"] = latency
 
     doc["evaluated_utc"] = utc_now()

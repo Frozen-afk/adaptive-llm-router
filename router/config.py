@@ -30,6 +30,11 @@ def _optional_float(env: dict[str, str], name: str) -> float | None:
     return None if raw is None or raw.strip() == "" else float(raw)
 
 
+def _optional_int(env: dict[str, str], name: str) -> int | None:
+    raw = env.get(name)
+    return None if raw is None or raw.strip() == "" else int(raw)
+
+
 def _path(env: dict[str, str], name: str, default: Path) -> Path:
     raw = env.get(name)
     if not raw:
@@ -59,7 +64,7 @@ class Settings:
     router_model_dir: Path = ROOT / "artifacts" / "router_deberta"
     router_baseline_path: Path = ROOT / "models" / "router_baseline.json"
     router_threshold: float | None = None  # None = use the artifact's validation-tuned threshold
-    router_max_length: int = 192
+    router_max_length: int | None = None  # None = use the artifact's trained max_length
 
     # Semantic cache
     cache_enabled: bool = True
@@ -67,6 +72,20 @@ class Settings:
     cache_ttl_seconds: float = 3600.0
     cache_max_entries: int = 512
     cache_embedding_dim: int = 512
+    cache_embedder: str = "hash"  # hash | onnx (optional local sentence model)
+    cache_onnx_model_dir: Path = ROOT / "artifacts" / "cache_onnx"
+    cache_onnx_max_length: int = 256
+    cache_backend: str = "memory"  # memory | redis
+    redis_url: str = "redis://localhost:6379/0"
+    redis_key_prefix: str = "llm_router:cache"
+
+    # Production limits and upstream resilience
+    admin_api_key: str = ""
+    max_request_bytes: int = 1_048_576
+    upstream_max_retries: int = 2
+    upstream_retry_base_delay: float = 0.25
+    upstream_retry_max_delay: float = 2.0
+    tier_fallback_enabled: bool = False
 
     # Cost model (USD per million tokens, keyed by model name)
     pricing_path: Path = ROOT / "config" / "prices.json"
@@ -100,12 +119,24 @@ class Settings:
             router_model_dir=_path(env, "ROUTER_MODEL_DIR", base.router_model_dir),
             router_baseline_path=_path(env, "ROUTER_BASELINE_PATH", base.router_baseline_path),
             router_threshold=_optional_float(env, "ROUTER_THRESHOLD"),
-            router_max_length=_int(env, "ROUTER_MAX_LENGTH", base.router_max_length),
+            router_max_length=_optional_int(env, "ROUTER_MAX_LENGTH"),
             cache_enabled=_bool(env.get("CACHE_ENABLED"), base.cache_enabled),
             cache_threshold=_float(env, "CACHE_THRESHOLD", base.cache_threshold),
             cache_ttl_seconds=_float(env, "CACHE_TTL_SECONDS", base.cache_ttl_seconds),
             cache_max_entries=_int(env, "CACHE_MAX_ENTRIES", base.cache_max_entries),
             cache_embedding_dim=_int(env, "CACHE_EMBEDDING_DIM", base.cache_embedding_dim),
+            cache_embedder=env.get("CACHE_EMBEDDER", base.cache_embedder).strip().lower(),
+            cache_onnx_model_dir=_path(env, "CACHE_ONNX_MODEL_DIR", base.cache_onnx_model_dir),
+            cache_onnx_max_length=_int(env, "CACHE_ONNX_MAX_LENGTH", base.cache_onnx_max_length),
+            cache_backend=env.get("CACHE_BACKEND", base.cache_backend).strip().lower(),
+            redis_url=env.get("REDIS_URL", base.redis_url),
+            redis_key_prefix=env.get("REDIS_KEY_PREFIX", base.redis_key_prefix),
+            admin_api_key=env.get("ADMIN_API_KEY", ""),
+            max_request_bytes=_int(env, "MAX_REQUEST_BYTES", base.max_request_bytes),
+            upstream_max_retries=_int(env, "UPSTREAM_MAX_RETRIES", base.upstream_max_retries),
+            upstream_retry_base_delay=_float(env, "UPSTREAM_RETRY_BASE_DELAY", base.upstream_retry_base_delay),
+            upstream_retry_max_delay=_float(env, "UPSTREAM_RETRY_MAX_DELAY", base.upstream_retry_max_delay),
+            tier_fallback_enabled=_bool(env.get("TIER_FALLBACK_ENABLED"), base.tier_fallback_enabled),
             pricing_path=_path(env, "PRICING_PATH", base.pricing_path),
             mock_small_latency_ms=_float(env, "MOCK_SMALL_LATENCY_MS", base.mock_small_latency_ms),
             mock_strong_latency_ms=_float(env, "MOCK_STRONG_LATENCY_MS", base.mock_strong_latency_ms),

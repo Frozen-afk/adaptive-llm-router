@@ -159,8 +159,9 @@ def test_cache_bypass_header_skips_lookup_and_store(client: TestClient, app) -> 
     body = {"model": "auto", "messages": [{"role": "user", "content": SIMPLE}]}
     first = client.post("/v1/chat/completions", json=body, headers=headers)
     second = client.post("/v1/chat/completions", json=body, headers=headers)
-    assert first.headers["x-router-cache"] == "MISS"
-    assert second.headers["x-router-cache"] == "MISS"
+    assert first.headers["x-router-cache"] == "BYPASS"
+    assert second.headers["x-router-cache"] == "BYPASS"
+    assert first.headers["x-router-route"] == "small"
     assert first.json()["router"]["cache_hit"] is False
     assert app.state.service.provider.calls == 2
     assert client.get("/stats").json()["cache"]["entries"] == 0
@@ -239,7 +240,7 @@ def test_stats_shape_and_recent_order(client: TestClient) -> None:
         {"model": "auto", "messages": [{"role": "user"}]},
         {"model": "auto", "messages": [{"content": "hi"}]},
         {"model": "auto", "messages": ["hi"]},
-        {"model": "auto", "messages": [{"role": "user", "content": "hi"}], "stream": True},
+        {"model": "auto", "messages": [{"role": "user", "content": "hi"}], "stream": "true"},
         {"model": "auto", "messages": [{"role": "user", "content": "hi"}], "tools": [{"type": "function"}]},
         {"model": "auto", "messages": [{"role": "user", "content": "hi"}], "n": 2},
     ],
@@ -312,8 +313,9 @@ def test_cache_disabled_setting_routes_without_storing(settings) -> None:
     with client_factory(cache_enabled=False) as client:
         first = chat(client, SIMPLE)
         second = chat(client, SIMPLE)
-        assert first.headers["x-router-cache"] == "MISS"
-        assert second.headers["x-router-cache"] == "MISS"
+        assert first.headers["x-router-cache"] == "BYPASS"
+        assert second.headers["x-router-cache"] == "BYPASS"
+        assert first.headers["x-router-route"] == "small"
         assert first.json()["router"]["route"] == "small"
         assert second.json()["router"]["cache_hit"] is False
         stats = client.get("/stats").json()
@@ -326,7 +328,7 @@ def test_provider_failure_maps_to_502(settings) -> None:
         name = "failing"
         is_mock = True
 
-        async def complete(self, model, messages, params=None):
+        async def complete(self, model, messages, params=None, tier=None):
             raise ProviderError("upstream is down", 502)
 
         async def aclose(self):

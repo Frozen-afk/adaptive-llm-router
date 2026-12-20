@@ -8,9 +8,11 @@ import threading
 import time
 from collections import OrderedDict
 from dataclasses import dataclass
-from typing import Callable
+from typing import Any, Callable, Protocol
 
-from .features import cache_guard, cosine_similarity
+from .features import CacheGuard, cache_guard
+
+_EMPTY_GUARD: CacheGuard = ((), (), (), ())
 
 
 @dataclass
@@ -18,7 +20,8 @@ class CacheEntry:
     namespace: str
     params_key: str
     embedding: tuple[float, ...]
-    guard: tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]
+    lexical_embedding: tuple[float, ...] | None
+    guard: tuple[Any, ...]
     payload: dict
     created_at: float
     expires_at: float
@@ -32,13 +35,92 @@ class CacheHit:
     age_seconds: float
 
 
+def coerce_guard(guard: tuple[Any, ...] | None) -> tuple[Any, ...]:
+    if guard is None:
+        return _EMPTY_GUARD
+    if len(guard) == 3:
+        return tuple(guard) + ((),)
+    return tuple(guard)
+
+
+def normalize_vector(values: list[float] | tuple[float, ...], expected_dim: int | None = None) -> tuple[float, ...]:
+    if expected_dim is not None and len(values) != expected_dim:
+        raise ValueError(f"embedding has dimension {len(values)}, expected {expected_dim}")
+    vector = tuple(float(value) for value in values)
+    norm = math.sqrt(sum(value * value for value in vector))
+    if norm == 0.0:
+        return vector
+    return tuple(value / norm for value in vector)
+
+
+def dot_product(left: tuple[float, ...], right: tuple[float, ...]) -> float:
+    return max(-1.0, min(1.0, sum(a * b for a, b in zip(left, right))))
+
+
+def guard_compatible(
+    strict_guard: bool,
+    entry_guard_raw: tuple[Any, ...],
+    guard_raw: tuple[Any, ...],
+    entry_lexical: tuple[float, ...] | None,
+    query_lexical: tuple[float, ...],
+    lexical_guard_threshold: float,
+) -> bool:
+    """Shared guard rule for in-memory and Redis backends.
+
+    Strict mode requires identical anchors and content tokens. Semantic mode
+    requires identical anchors and, when lexical overlap is high, identical
+    content tokens; genuinely different wording relies on the neural vector.
+    """
+    entry_guard = coerce_guard(entry_guard_raw)
+    guard = coerce_guard(guard_raw)
+    if strict_guard:
+        return entry_guard == guard
+    if entry_guard[:3] != guard[:3]:
+        return False
+    if entry_lexical is not None and len(entry_lexical) == len(query_lexical):
+        if dot_product(query_lexical, entry_lexical) >= lexical_guard_threshold:
+            return entry_guard[3] == guard[3]
+    return True
+
+
+class CacheBackend(Protocol):
+    """Storage interface shared by the in-memory cache and optional backends."""
+
+    def lookup(
+        self,
+        namespace: str,
+        params_key: str,
+        embedding: list[float] | tuple[float, ...],
+        guard: tuple[Any, ...] | None = None,
+        lexical_embedding: list[float] | tuple[float, ...] | None = None,
+    ) -> CacheHit | None: ...
+
+    def put(
+        self,
+        namespace: str,
+        params_key: str,
+        embedding: list[float] | tuple[float, ...],
+        payload: dict,
+        guard: tuple[Any, ...] | None = None,
+        prompt: str = "",
+        lexical_embedding: list[float] | tuple[float, ...] | None = None,
+    ) -> None: ...
+
+    def clear(self) -> None: ...
+
+    def stats(self) -> dict: ...
+
+
 class SemanticCache:
-    """Bounded cache that matches on cosine similarity, not exact text.
+    """Bounded in-memory cache that matches on cosine similarity, not exact text.
 
     - Entries expire after ``ttl_seconds`` (checked lazily on lookup/put).
     - The least recently used entry is evicted when ``max_entries`` is reached.
     - Requests only match entries with the same namespace, generation params and
-      guard anchors (proper nouns, numbers, negations).
+      guard anchors (proper nouns, numbers, negations, content tokens).
+    - Embeddings are stored as unit vectors, so matching is a plain dot product.
+    - Entries are indexed into buckets by (namespace, params_key, guard), so a
+      lookup scans only one scope instead of every cached entry.
     """
 
     def __init__(
@@ -48,6 +130,8 @@ class SemanticCache:
         max_entries: int = 512,
         dim: int = 512,
         clock: Callable[[], float] = time.monotonic,
+        strict_guard: bool = True,
+        lexical_guard_threshold: float = 0.70,
     ) -> None:
         if not 0.0 <= threshold <= 1.0:
             raise ValueError("threshold must be between 0 and 1")
@@ -61,8 +145,11 @@ class SemanticCache:
         self.ttl_seconds = float(ttl_seconds)
         self.max_entries = int(max_entries)
         self.dim = int(dim)
+        self.strict_guard = bool(strict_guard)
+        self.lexical_guard_threshold = float(lexical_guard_threshold)
         self._clock = clock
         self._entries: OrderedDict[int, CacheEntry] = OrderedDict()
+        self._buckets: dict[tuple[Any, ...], set[int]] = {}
         self._next_key = 0
         self._lock = threading.RLock()
         self._hits = 0
@@ -71,37 +158,95 @@ class SemanticCache:
         self._expirations = 0
         self._stores = 0
 
+    def _bucket_key(self, namespace: str, params_key: str, guard: tuple[Any, ...]) -> tuple[Any, ...]:
+        # Strict mode uses the full guard. Semantic mode buckets by the anchor
+        # scope; its content-token check depends on lexical similarity too.
+        scope = guard if self.strict_guard else tuple(guard[:3])
+        return (namespace, params_key, scope)
+
+    @staticmethod
+    def _coerce_guard(guard: tuple[Any, ...] | None) -> tuple[Any, ...]:
+        if guard is None:
+            return _EMPTY_GUARD
+        if len(guard) == 3:
+            return tuple(guard) + ((),)
+        return tuple(guard)
+
+    @staticmethod
+    def _normalize(values: list[float] | tuple[float, ...], expected_dim: int | None = None) -> tuple[float, ...]:
+        if expected_dim is not None and len(values) != expected_dim:
+            raise ValueError(f"embedding has dimension {len(values)}, expected {expected_dim}")
+        vector = tuple(float(value) for value in values)
+        norm = math.sqrt(sum(value * value for value in vector))
+        if norm == 0.0:
+            return vector
+        return tuple(value / norm for value in vector)
+
+    def _remove_entry(self, key: int) -> CacheEntry:
+        entry = self._entries.pop(key)
+        bucket_key = self._bucket_key(entry.namespace, entry.params_key, entry.guard)
+        bucket = self._buckets.get(bucket_key)
+        if bucket is not None:
+            bucket.discard(key)
+            if not bucket:
+                del self._buckets[bucket_key]
+        return entry
+
     def _purge_expired(self, now: float) -> None:
         expired = [key for key, entry in self._entries.items() if entry.expires_at <= now]
         for key in expired:
-            del self._entries[key]
+            self._remove_entry(key)
             self._expirations += 1
 
-    def _check_embedding(self, embedding: list[float] | tuple[float, ...]) -> tuple[float, ...]:
-        if len(embedding) != self.dim:
-            raise ValueError(f"embedding has dimension {len(embedding)}, expected {self.dim}")
-        return tuple(float(value) for value in embedding)
+    def _unit_vector(self, embedding: list[float] | tuple[float, ...]) -> tuple[float, ...]:
+        return self._normalize(embedding, self.dim)
+
+    @staticmethod
+    def _dot(left: tuple[float, ...], right: tuple[float, ...]) -> float:
+        return max(-1.0, min(1.0, sum(a * b for a, b in zip(left, right))))
+
+    def _guard_ok(
+        self,
+        entry: CacheEntry,
+        guard: tuple[Any, ...],
+        query_lexical: tuple[float, ...],
+    ) -> bool:
+        # A lexically close prompt is where a one-word swap is dangerous
+        # (france/germany, string/list); guard_compatible requires matching
+        # content tokens in that case. See the helper for both modes.
+        return guard_compatible(
+            self.strict_guard,
+            entry.guard,
+            guard,
+            entry.lexical_embedding if entry.lexical_embedding is not None else entry.embedding,
+            query_lexical,
+            self.lexical_guard_threshold,
+        )
 
     def lookup(
         self,
         namespace: str,
         params_key: str,
         embedding: list[float] | tuple[float, ...],
-        guard: tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]] | None = None,
+        guard: tuple[Any, ...] | None = None,
+        lexical_embedding: list[float] | tuple[float, ...] | None = None,
     ) -> CacheHit | None:
-        vector = self._check_embedding(embedding)
-        guard = guard if guard is not None else ((), (), ())
+        vector = self._unit_vector(embedding)
+        guard = self._coerce_guard(guard)
+        query_lexical = self._normalize(lexical_embedding) if lexical_embedding is not None else vector
+        bucket_key = self._bucket_key(namespace, params_key, guard)
         with self._lock:
             now = self._clock()
             self._purge_expired(now)
             best_key: int | None = None
             best_similarity = -math.inf
-            for key, entry in self._entries.items():
-                if entry.namespace != namespace or entry.params_key != params_key:
+            for key in self._buckets.get(bucket_key, ()):
+                entry = self._entries.get(key)
+                if entry is None:
                     continue
-                if entry.guard != guard:
+                if not self._guard_ok(entry, guard, query_lexical):
                     continue
-                similarity = cosine_similarity(vector, entry.embedding)
+                similarity = self._dot(vector, entry.embedding)
                 if similarity > best_similarity:
                     best_similarity = similarity
                     best_key = key
@@ -123,30 +268,35 @@ class SemanticCache:
         params_key: str,
         embedding: list[float] | tuple[float, ...],
         payload: dict,
-        guard: tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]] | None = None,
+        guard: tuple[Any, ...] | None = None,
         prompt: str = "",
+        lexical_embedding: list[float] | tuple[float, ...] | None = None,
     ) -> None:
-        vector = self._check_embedding(embedding)
-        guard = guard if guard is not None else ((), (), ())
+        vector = self._unit_vector(embedding)
+        guard = self._coerce_guard(guard)
+        query_lexical = self._normalize(lexical_embedding) if lexical_embedding is not None else vector
+        bucket_key = self._bucket_key(namespace, params_key, guard)
         with self._lock:
             now = self._clock()
             self._purge_expired(now)
 
             # Replace a near-duplicate in the same scope instead of storing it twice.
             replace_key: int | None = None
-            for key, entry in self._entries.items():
-                if entry.namespace != namespace or entry.params_key != params_key:
+            for key in self._buckets.get(bucket_key, ()):
+                entry = self._entries.get(key)
+                if entry is None:
                     continue
-                if entry.guard != guard:
+                if not self._guard_ok(entry, guard, query_lexical):
                     continue
-                if cosine_similarity(vector, entry.embedding) >= self.threshold:
+                if self._dot(vector, entry.embedding) >= self.threshold:
                     replace_key = key
                     break
             if replace_key is not None:
-                del self._entries[replace_key]
+                self._remove_entry(replace_key)
 
             while len(self._entries) >= self.max_entries:
-                self._entries.popitem(last=False)
+                oldest_key = next(iter(self._entries))
+                self._remove_entry(oldest_key)
                 self._evictions += 1
 
             key = self._next_key
@@ -155,17 +305,20 @@ class SemanticCache:
                 namespace=namespace,
                 params_key=params_key,
                 embedding=vector,
+                lexical_embedding=query_lexical,
                 guard=guard,
                 payload=copy.deepcopy(payload),
                 created_at=now,
                 expires_at=now + self.ttl_seconds,
                 prompt=prompt,
             )
+            self._buckets.setdefault(bucket_key, set()).add(key)
             self._stores += 1
 
     def clear(self) -> None:
         with self._lock:
             self._entries.clear()
+            self._buckets.clear()
 
     def stats(self) -> dict:
         with self._lock:
@@ -174,10 +327,13 @@ class SemanticCache:
             total = self._hits + self._misses
             return {
                 "entries": len(self._entries),
+                "buckets": len(self._buckets),
                 "capacity": self.max_entries,
                 "threshold": self.threshold,
                 "ttl_seconds": self.ttl_seconds,
                 "dim": self.dim,
+                "strict_guard": self.strict_guard,
+                "lexical_guard_threshold": self.lexical_guard_threshold,
                 "hits": self._hits,
                 "misses": self._misses,
                 "hit_rate": round(self._hits / total, 4) if total else 0.0,
@@ -187,7 +343,7 @@ class SemanticCache:
             }
 
 
-def embed_cache_text(text: str, dim: int = 512) -> tuple[list[float], tuple]:
+def embed_cache_text(text: str, dim: int = 512) -> tuple[list[float], CacheGuard]:
     """Embed text and compute its safety guard in one place."""
     from .features import hash_embed
 
