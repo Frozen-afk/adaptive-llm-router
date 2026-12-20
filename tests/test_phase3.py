@@ -460,7 +460,11 @@ class FakeRedis:
         self.kv: dict[str, str] = {}
         self.hashes: dict[str, dict[str, str]] = {}
         self.lists: dict[str, list[str]] = {}
+        self.zsets: dict[str, dict[str, float]] = {}
+        self.sets: dict[str, set[str]] = {}
         self.ttls: dict[str, int] = {}
+        self.scan_calls = 0
+        self.mget_calls = 0
 
     def hincrby(self, key, field, amount=1):
         bucket = self.hashes.setdefault(key, {})
@@ -482,12 +486,82 @@ class FakeRedis:
         count = 0
         for key in keys:
             existed = False
-            for store in (self.kv, self.hashes, self.lists, self.ttls):
+            for store in (self.kv, self.hashes, self.lists, self.zsets, self.sets, self.ttls):
                 if key in store:
                     del store[key]
                     existed = True
             count += int(existed)
         return count
+
+    def mget(self, *keys):
+        self.mget_calls += 1
+        return [self.kv.get(key) for key in keys]
+
+    def zadd(self, key, mapping):
+        bucket = self.zsets.setdefault(key, {})
+        added = 0
+        for member, score in mapping.items():
+            if member not in bucket:
+                added += 1
+            bucket[member] = float(score)
+        return added
+
+    def zrem(self, key, *members):
+        bucket = self.zsets.get(key)
+        if not bucket:
+            return 0
+        removed = 0
+        for member in members:
+            if member in bucket:
+                del bucket[member]
+                removed += 1
+        if not bucket:
+            self.zsets.pop(key, None)
+        return removed
+
+    def zcard(self, key):
+        return len(self.zsets.get(key, {}))
+
+    def zrange(self, key, start, end):
+        ordered = sorted(self.zsets.get(key, {}).items(), key=lambda item: (item[1], item[0]))
+        values = [member for member, _score in ordered]
+        if end == -1:
+            return values[start:]
+        return values[start:end + 1]
+
+    def zpopmin(self, key, count=1):
+        bucket = self.zsets.get(key, {})
+        ordered = sorted(bucket.items(), key=lambda item: (item[1], item[0]))[:count]
+        for member, _score in ordered:
+            bucket.pop(member, None)
+        if not bucket:
+            self.zsets.pop(key, None)
+        return ordered
+
+    def sadd(self, key, *members):
+        bucket = self.sets.setdefault(key, set())
+        added = sum(1 for member in members if member not in bucket)
+        bucket.update(members)
+        return added
+
+    def srem(self, key, *members):
+        bucket = self.sets.get(key)
+        if not bucket:
+            return 0
+        removed = 0
+        for member in members:
+            if member in bucket:
+                bucket.remove(member)
+                removed += 1
+        if not bucket:
+            self.sets.pop(key, None)
+        return removed
+
+    def smembers(self, key):
+        return set(self.sets.get(key, set()))
+
+    def scard(self, key):
+        return len(self.sets.get(key, set()))
 
     def lrange(self, key, start, end):
         values = self.lists.get(key, [])
@@ -529,7 +603,8 @@ class FakeRedis:
         return len(self.lists.get(key, []))
 
     def scan_iter(self, match=None):
-        keys = set(self.kv) | set(self.hashes) | set(self.lists)
+        self.scan_calls += 1
+        keys = set(self.kv) | set(self.hashes) | set(self.lists) | set(self.zsets) | set(self.sets)
         for key in sorted(keys):
             if match is None or fnmatch.fnmatch(key, match):
                 yield key
@@ -591,7 +666,9 @@ def test_redis_cache_hit_miss_expiry_eviction_and_groups() -> None:
     assert lookup(2, "gamma three") is None
     assert lookup(1, "beta two").payload["answer"] == "B"
     assert lookup(3, "delta four").payload["answer"] == "D"
+    scans_before_stats = fake.scan_calls
     stats = backend.stats()
+    assert fake.scan_calls == scans_before_stats  # /stats must not SCAN the keyspace
     assert stats["backend"] == "redis"
     assert stats["entries"] == 2 and stats["capacity"] == 2
     assert stats["evictions"] == 2
@@ -703,3 +780,228 @@ def test_max_request_bytes_returns_413_json(settings) -> None:
             "messages": [{"role": "user", "content": "x" * 600}],
         })
         assert stream_large.status_code == 413
+
+
+def test_max_request_bytes_zero_disables_limit(settings) -> None:
+    factory = make_client(settings)
+    with factory(max_request_bytes=0) as client:
+        response = client.post("/v1/chat/completions", json={
+            "model": "auto", "messages": [{"role": "user", "content": "x" * 5000}]
+        })
+        assert response.status_code == 200
+
+
+def test_413_response_keeps_cors_headers(settings) -> None:
+    factory = make_client(settings)
+    with factory(max_request_bytes=100) as client:
+        response = client.post(
+            "/v1/chat/completions",
+            json={"model": "auto", "messages": [{"role": "user", "content": "x" * 300}]},
+            headers={"Origin": "https://example.test"},
+        )
+        assert response.status_code == 413
+        assert response.headers.get("access-control-allow-origin") == "*"
+
+
+def test_redis_cache_batches_lookup_and_deduplicates() -> None:
+    fake = FakeRedis()
+    clock = [100.0]
+    backend = RedisCacheBackend(
+        threshold=0.5,
+        ttl_seconds=10.0,
+        max_entries=10,
+        dim=8,
+        key_prefix="test:batch",
+        clock=lambda: clock[0],
+        strict_guard=False,
+        client=fake,
+    )
+    backend.put(
+        "auto|strong=v1", "{}", _vector(0), {"answer": "A"},
+        guard=cache_guard("alpha beta gamma delta"), prompt="alpha beta gamma delta",
+    )
+    backend.put(
+        "auto|strong=v1", "{}", _vector(1), {"answer": "B"},
+        guard=cache_guard("one two three four five"), prompt="one two three four five",
+    )
+    assert backend.stats()["entries"] == 2 and backend.stats()["buckets"] == 1
+    fake.mget_calls = 0
+    for _ in range(5):
+        hit = backend.lookup(
+            "auto|strong=v1", "{}", _vector(0), guard=cache_guard("alpha beta gamma delta")
+        )
+        assert hit is not None and hit.payload["answer"] == "A"
+    # One MGET per lookup, and concurrent-looking repeated hits keep one copy.
+    assert fake.mget_calls == 5
+    assert fake.zcard("test:batch:lru") == 2
+    scope_keys = [key for key in fake.sets if ":scope:" in key]
+    assert len(scope_keys) == 1 and len(fake.smembers(scope_keys[0])) == 2
+    # Expiry removes keys from both the LRU sorted set and the scope set.
+    clock[0] += 20.0
+    assert backend.lookup(
+        "auto|strong=v1", "{}", _vector(0), guard=cache_guard("alpha beta gamma delta")
+    ) is None
+    stats = backend.stats()
+    assert stats["entries"] == 0 and stats["buckets"] == 0
+    assert stats["expirations"] >= 2
+    assert fake.scan_calls == 0
+
+
+def test_threshold_header_gating_and_cache_namespace(settings) -> None:
+    factory = make_client(settings)
+    body = {"model": "auto", "messages": [{"role": "user", "content": SIMPLE}]}
+    with factory(admin_api_key="s3cret-key") as client:
+        blocked = client.post("/v1/chat/completions", json=body, headers={"x-router-threshold": "0.2"})
+        assert blocked.status_code == 403
+        allowed = client.post(
+            "/v1/chat/completions", json=body,
+            headers={"x-router-threshold": "0.2", "x-admin-key": "s3cret-key"},
+        )
+        assert allowed.status_code == 200
+    with factory(admin_api_key="s3cret-key", allow_threshold_header=True) as client:
+        allowed = client.post("/v1/chat/completions", json=body, headers={"x-router-threshold": "0.2"})
+        assert allowed.status_code == 200
+    with factory(allow_threshold_header=False) as client:
+        blocked = client.post("/v1/chat/completions", json=body, headers={"x-router-threshold": "0.2"})
+        assert blocked.status_code == 403
+
+    async def run() -> None:
+        provider = FlakyTierProvider(fail_tiers=set())
+        shared_cache = SemanticCache(threshold=0.86, ttl_seconds=60.0, max_entries=16, dim=512)
+        service = RouterService(settings, provider=provider, cache=shared_cache)
+        namespace_a = service._cache_namespace("auto", threshold=0.9)
+        namespace_b = service._cache_namespace("auto", threshold=0.2)
+        assert namespace_a != namespace_b
+        assert "router=baseline" in namespace_a and "threshold=0.9000" in namespace_a
+        first, _ = await service.complete(body, router_threshold=0.9)
+        second, headers = await service.complete(body, router_threshold=0.2)
+        assert first["router"]["cache_hit"] is False
+        assert headers["x-router-cache"] == "MISS" and second["router"]["cache_hit"] is False
+        service.log.close()
+
+    asyncio.run(run())
+
+
+def test_provider_stream_error_event_and_transport_failure() -> None:
+    with pytest.raises(ProviderError):
+        OpenAICompatibleProvider._parse_stream_event(
+            '{"error": {"message": "server error", "type": "server_error"}}'
+        )
+
+    class BrokenResponse:
+        async def aiter_lines(self):
+            yield 'data: {"choices":[{"delta":{"content":"ok"}}]}'
+            yield ""
+            raise httpx.ReadError("connection dropped")
+
+        async def aclose(self):
+            return None
+
+    async def run() -> None:
+        captured: dict = {}
+
+        async def fake_open(url, payload, headers):
+            captured["payload"] = payload
+            return BrokenResponse()
+
+        provider = OpenAICompatibleProvider(_openai_settings(stream_include_usage=False))
+        provider._open_stream = fake_open
+        chunks = []
+        try:
+            with pytest.raises(ProviderError):
+                async for chunk in provider.stream(
+                    "strong-model", [{"role": "user", "content": "hi"}], tier="strong"
+                ):
+                    chunks.append(chunk)
+            assert "stream_options" not in captured["payload"]
+            assert len(chunks) == 1
+        finally:
+            await provider.aclose()
+
+    asyncio.run(run())
+
+
+def test_provider_stream_include_usage_and_zero_completion_tokens() -> None:
+    captured: list[dict] = []
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        captured.append(json.loads(request.content))
+        return httpx.Response(
+            200,
+            json={
+                "choices": [{"message": {"content": "ok"}, "finish_reason": "stop"}],
+                "usage": {"prompt_tokens": 3, "completion_tokens": 0},
+            },
+        )
+
+    async def run() -> None:
+        provider = OpenAICompatibleProvider(_openai_settings(stream_include_usage=True))
+        old_client = provider._client
+        await old_client.aclose()
+        provider._client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+        try:
+            completion = await provider.complete(
+                "strong-model", [{"role": "user", "content": "hi"}], tier="strong"
+            )
+            assert completion.completion_tokens == 0
+        finally:
+            await provider.aclose()
+
+    asyncio.run(run())
+    # include_usage is sent as an optional stream option.
+    async def stream_handler(request: httpx.Request) -> httpx.Response:
+        captured.append(json.loads(request.content))
+        body = (
+            'data: {"choices":[{"delta":{"content":"hi"}}]}\n\n'
+            'data: {"choices":[{"delta":{},"finish_reason":"stop"}],'
+            '"usage":{"prompt_tokens":1,"completion_tokens":1}}\n\n'
+            "data: [DONE]\n\n"
+        )
+        return httpx.Response(200, content=body.encode("utf-8"), headers={"content-type": "text/event-stream"})
+
+    async def run_stream() -> None:
+        provider = OpenAICompatibleProvider(_openai_settings(stream_include_usage=True))
+        old_client = provider._client
+        await old_client.aclose()
+        provider._client = httpx.AsyncClient(transport=httpx.MockTransport(stream_handler))
+        try:
+            async for _chunk in provider.stream(
+                "strong-model", [{"role": "user", "content": "hi"}], tier="strong"
+            ):
+                pass
+        finally:
+            await provider.aclose()
+
+    asyncio.run(run_stream())
+    assert captured[-1].get("stream_options") == {"include_usage": True}
+
+
+def test_stream_chunks_closes_upstream_iterator() -> None:
+    class TrackingIterator:
+        def __init__(self) -> None:
+            self.yielded = False
+            self.closed = False
+
+        async def __anext__(self):
+            if not self.yielded:
+                self.yielded = True
+                return StreamChunk(content="x")
+            raise StopAsyncIteration
+
+        async def aclose(self) -> None:
+            self.closed = True
+
+    async def run() -> None:
+        iterator = TrackingIterator()
+        generator = RouterService._stream_chunks(None, iterator)
+        first = await anext(generator)
+        assert first.content == "x"
+        await generator.aclose()
+        assert iterator.closed is True
+
+        iterator2 = TrackingIterator()
+        chunks = [chunk async for chunk in RouterService._stream_chunks(None, iterator2)]
+        assert [chunk.content for chunk in chunks] == ["x"]
+        assert iterator2.closed is True
+
+    asyncio.run(run())

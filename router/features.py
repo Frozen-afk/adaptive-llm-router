@@ -143,11 +143,10 @@ CacheGuard = tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...], tuple[str,
 # They are ignored only by the guard's content-token check; content nouns such as
 # "string", "list", "france" and "germany" are never ignored.
 _GUARD_GENERIC = {
-    "please", "kindly", "tell", "explain", "describe", "give", "show", "know",
+    "please", "kindly", "tell", "give", "show", "know",
     "briefly", "quickly", "simple", "simply", "just", "really", "actually",
     "maybe", "want", "need", "like", "let", "help", "question", "answer",
-    "write", "create", "draft", "solve", "calculate", "compare", "summarize",
-    "define", "city",
+    "city",
 }
 _PROPER_IGNORE = _STOP_WORDS | _NEGATIONS | _GUARD_GENERIC | {
     "list", "name", "suppose", "imagine", "consider", "discuss", "analyze",
@@ -158,15 +157,16 @@ _PROPER_IGNORE = _STOP_WORDS | _NEGATIONS | _GUARD_GENERIC | {
 def cache_guard(text: str) -> CacheGuard:
     """Extract anchors that a safe cache hit must preserve.
 
-    Returns sorted (proper_nouns, numbers, negations, content_tokens). Two
-    prompts may share a cached answer only when all four sets match exactly.
-    Proper nouns are detected at every position, so sentence-initial names are
-    not skipped. Lowercase prompts are protected by the content-token set: a
-    swap such as "capital of france" vs "capital of germany", or "reverse a
-    string" vs "reverse a list", changes the set and blocks the hit.
+    Returns (proper_nouns, numbers, negations, content_tokens). The guard is
+    case-folded, so "What is the capital of France?" and "what is the capital
+    of france?" match. Content tokens already include names and task verbs
+    (compare, explain, define, summarize, write, solve), so "capital of
+    france" vs "capital of germany" and "Compare Python and Java" vs
+    "Explain Python and Java" differ. The proper_nouns slot is kept empty for
+    backward compatibility with stored guards.
     """
+    text = text[:_MAX_HASH_CHARS]
     raw_tokens = _WORD_RE.findall(text)
-    proper: set[str] = set()
     negation: set[str] = set()
     for token in raw_tokens:
         if token in ".!?":
@@ -174,17 +174,12 @@ def cache_guard(text: str) -> CacheGuard:
         lower = token.lower().replace(_APOSTROPHE, "'")
         if lower in _NEGATIONS:
             negation.add(lower)
-        base = lower[:-2] if lower.endswith("'s") else lower.rstrip("'")
-        if (
-            token[0].isupper()
-            and base != "i"
-            and base not in _PROPER_IGNORE
-            and base not in _NEGATIONS
-        ):
-            proper.add(base)
     numbers = tuple(sorted(re.findall(r"\b\d+(?:[.,]\d+)*\b", text)))
-    content = tuple(sorted({token for token in content_tokens(text) if token not in _GUARD_GENERIC}))
-    return (tuple(sorted(proper)), numbers, tuple(sorted(negation)), content)
+    # Treat hyphenated compounds (trade-offs) and their closed form
+    # (tradeoffs) as the same guard token.
+    guard_text = re.sub(r"(?<=[A-Za-z0-9])[-_](?=[A-Za-z0-9])", "", text)
+    content = tuple(sorted({token for token in content_tokens(guard_text) if token not in _GUARD_GENERIC}))
+    return ((), numbers, tuple(sorted(negation)), content)
 
 
 def cache_guard_messages(messages: list[dict]) -> CacheGuard:
@@ -211,6 +206,7 @@ def cache_guard_messages(messages: list[dict]) -> CacheGuard:
 
 def difficulty_features(text: str, dim: int = ROUTER_HASH_DIM) -> list[float]:
     """Embedding followed by six length and format features for the baseline."""
+    text = text[:_MAX_HASH_CHARS]
     tokens = tokenize(text)
     vector = hash_embed(text, dim=dim)
     count = len(tokens)

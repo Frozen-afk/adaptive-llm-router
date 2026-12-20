@@ -19,10 +19,11 @@ SOURCE_URL = (
 )
 SOURCE_NAME = "agie-ai/lmsys-chatbot_arena_conversations (public mirror of lmsys/chatbot_arena_conversations)"
 STRONG_MODELS = ("gpt-4", "claude-v1")
-TIE_OUTCOMES = ("tie", "tie (bothbad)")
+TIE_OUTCOMES = ("tie",)
+DROPPED_OUTCOMES = ("tie (bothbad)",)
 LABEL_RULE = (
     "hard (1) when gpt-4 or claude-v1 wins a decisive pair; easy (0) when the other model "
-    "wins or the outcome is a tie"
+    "wins or the outcome is a tie; tie (bothbad) rows are dropped"
 )
 DEFAULT_DATA_PATH = ROOT / "data" / "arena.parquet"
 PROCESSED_DIR = ROOT / "data" / "processed"
@@ -60,12 +61,13 @@ def load_examples(path: Path, strong_models: tuple[str, ...] = STRONG_MODELS) ->
     """Load LMSYS rows and weak-label them from strong-vs-weak outcomes.
 
     hard (1) = the strong model (gpt-4 or claude-v1) won the pair.
-    easy (0) = the weak model won, or the pair was a tie (including
-    'tie (bothbad)'), because routing to the cheap model did not lose quality.
+    easy (0) = the weak model won, or the pair was a tie, because routing to
+    the cheap model did not lose quality. 'tie (bothbad)' means even the
+    strong model failed, so those rows are dropped as ambiguous/hard.
 
-    Filters: English, first turn, winner present, exactly one side is a strong
-    model, non-empty prompt <= 8000 characters. Exact duplicate prompts are
-    grouped; conflicting-label groups are dropped.
+    Filters: English, first turn, winner present (tie (bothbad) dropped),
+    exactly one side is a strong model, non-empty prompt <= 8000 characters.
+    Exact duplicate prompts are grouped; conflicting-label groups are dropped.
     """
     import pyarrow.parquet as pq
 
@@ -81,6 +83,8 @@ def load_examples(path: Path, strong_models: tuple[str, ...] = STRONG_MODELS) ->
         if row["turn"] != 1 or row["language"] != "English":
             continue
         winner = row["winner"]
+        if winner in DROPPED_OUTCOMES:
+            continue
         if winner not in ("model_a", "model_b") and winner not in TIE_OUTCOMES:
             continue
         model_a, model_b = row["model_a"], row["model_b"]
@@ -141,7 +145,7 @@ def load_examples(path: Path, strong_models: tuple[str, ...] = STRONG_MODELS) ->
             "hard": sum(1 for record in examples if record["label"] == 1),
         },
         "strong_models": list(strong_models),
-        "filters": "English, turn=1, winner present (including tie and tie (bothbad)), exactly one side in strong models, prompt 1..8000 chars",
+        "filters": "English, turn=1, winner present (tie kept, tie (bothbad) dropped), exactly one side in strong models, prompt 1..8000 chars",
     }
     return examples, stats
 
@@ -377,6 +381,25 @@ def format_router_report(metrics: dict) -> str:
         lines.append("| Fine-tuned encoder | not trained in this run | | | | | | |")
 
     lines += ["", "Confusion matrices are in `evals/router_metrics.json`.", ""]
+    sweep = baseline["embedding_logreg"].get("alpha_sweep")
+    if sweep:
+        lines += [
+            "## Baseline regularization sweep (validation + 5-fold CV on train)",
+            "",
+            f"Selected alpha (1/C): {baseline['embedding_logreg'].get('alpha')}. Rule: "
+            f"{baseline['embedding_logreg'].get('alpha_selection_rule', 'highest validation AUROC')}. "
+            "The test split was not used for selection.",
+            "",
+            "| Alpha | C=1/alpha | Validation AUROC | Validation macro-F1 | CV AUROC mean +/- std | CV folds |",
+            "|---:|---:|---:|---:|---:|---|",
+        ]
+        for item in sweep:
+            lines.append(
+                f"| {item['alpha']:g} | {item['C_equivalent']:g} | {item['validation']['auroc']} | "
+                f"{item['validation']['macro_f1']:.4f} | {item['cv_auroc_mean']:.4f} +/- {item['cv_auroc_std']:.4f} | "
+                f"{', '.join(f'{score:.4f}' for score in item['cv_auroc_folds'])} |"
+            )
+        lines.append("")
     if transformer:
         lines += [
             "## Fine-tuning setup",

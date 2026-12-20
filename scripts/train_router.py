@@ -52,6 +52,7 @@ from router_common import (  # noqa: E402
     load_examples,
     make_splits,
     predictions_from_probabilities,
+    roc_auc,
     save_splits,
     sha256_file,
     tune_length_threshold,
@@ -83,7 +84,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--weight-decay", type=float, default=0.01)
     parser.add_argument("--warmup-ratio", type=float, default=0.1)
     parser.add_argument("--threads", type=int, default=1, help="Torch CPU threads (1 is fastest on the 2-vCPU test box)")
-    parser.add_argument("--logreg-c", type=float, default=1.0)
+    parser.add_argument("--logreg-c", type=float, default=1.0, help="Fallback C when --logreg-alphas is empty")
+    parser.add_argument(
+        "--logreg-alphas",
+        default="0.5,2,10,50,200",
+        help="Comma-separated alpha (1/C) regularization grid for the baseline sweep",
+    )
     return parser.parse_args()
 
 
@@ -383,21 +389,83 @@ def main() -> None:
     logreg_params = inspect.signature(LogisticRegression).parameters
     if "alpha" in logreg_params:
         # scikit-learn >= 1.10: alpha = 1 / C, and C is deprecated.
-        penalty_kwargs: dict = {"alpha": 1.0 / args.logreg_c}
-        penalty_label = f"alpha=1/C={1.0 / args.logreg_c}"
+        penalty_mode = "alpha"
     elif "C" in logreg_params:
         # Older scikit-learn releases only accept C.
-        penalty_kwargs = {"C": args.logreg_c}
-        penalty_label = f"C={args.logreg_c}"
+        penalty_mode = "C"
     else:
         raise RuntimeError("LogisticRegression has neither alpha nor C; check scikit-learn")
-    classifier = LogisticRegression(
-        class_weight="balanced",
-        max_iter=3000,
-        solver="lbfgs",
-        random_state=args.seed,
-        **penalty_kwargs,
+    from sklearn.model_selection import StratifiedKFold
+
+    if args.logreg_alphas.strip():
+        alphas = [float(part) for part in args.logreg_alphas.split(",") if part.strip()]
+    else:
+        alphas = [1.0 / max(args.logreg_c, 1e-9)]
+    if not alphas or any(alpha <= 0 for alpha in alphas):
+        raise SystemExit("--logreg-alphas must contain positive numbers")
+
+    def make_classifier(alpha: float) -> LogisticRegression:
+        if penalty_mode == "alpha":
+            penalty_kwargs: dict = {"alpha": float(alpha)}
+        else:
+            penalty_kwargs = {"C": 1.0 / float(alpha)}
+        return LogisticRegression(
+            class_weight="balanced",
+            max_iter=3000,
+            solver="lbfgs",
+            random_state=args.seed,
+            **penalty_kwargs,
+        )
+
+    folds = StratifiedKFold(n_splits=5, shuffle=True, random_state=args.seed)
+    alpha_sweep: list[dict] = []
+    alpha_start = time.perf_counter()
+    for alpha in alphas:
+        cv_scores: list[float] = []
+        for fold_train, fold_test in folds.split(x_train, y_train):
+            fold_classifier = make_classifier(alpha)
+            fold_classifier.fit(x_train[fold_train], [y_train[index] for index in fold_train])
+            fold_probabilities = fold_classifier.predict_proba(x_train[fold_test])[:, 1].tolist()
+            fold_auc = roc_auc([y_train[index] for index in fold_test], fold_probabilities)
+            if fold_auc is not None:
+                cv_scores.append(float(fold_auc))
+        sweep_classifier = make_classifier(alpha)
+        sweep_classifier.fit(x_train, y_train)
+        sweep_probabilities = sweep_classifier.predict_proba(x_val)[:, 1].tolist()
+        sweep_threshold, sweep_val = tune_threshold(y_val, sweep_probabilities)
+        mean_auc = sum(cv_scores) / len(cv_scores) if cv_scores else 0.0
+        variance = sum((score - mean_auc) ** 2 for score in cv_scores) / len(cv_scores) if cv_scores else 0.0
+        entry = {
+            "alpha": alpha,
+            "C_equivalent": round(1.0 / alpha, 6),
+            "validation": sweep_val,
+            "validation_threshold": round(sweep_threshold, 4),
+            "cv_auroc_mean": round(mean_auc, 4),
+            "cv_auroc_std": round(variance ** 0.5, 4),
+            "cv_auroc_folds": [round(score, 4) for score in cv_scores],
+            "folds": len(cv_scores),
+        }
+        alpha_sweep.append(entry)
+        print(
+            f"[baseline] alpha={alpha:g} val_auroc={sweep_val['auroc']} "
+            f"val_macro_f1={sweep_val['macro_f1']} cv_auroc={entry['cv_auroc_mean']:.4f}"
+            f"+/-{entry['cv_auroc_std']:.4f}",
+            flush=True,
+        )
+    # Pick alpha by validation AUROC (threshold-free), then validation macro-F1,
+    # then mean CV AUROC. The test split is never used for this choice.
+    best_entry = max(
+        alpha_sweep,
+        key=lambda item: (
+            item["validation"]["auroc"] or 0.0,
+            item["validation"]["macro_f1"],
+            item["cv_auroc_mean"],
+        ),
     )
+    best_alpha = float(best_entry["alpha"])
+    alpha_sweep_seconds = time.perf_counter() - alpha_start
+    penalty_label = f"alpha={best_alpha:g}" if penalty_mode == "alpha" else f"C={1.0 / best_alpha:g} (alpha={best_alpha:g})"
+    classifier = make_classifier(best_alpha)
     baseline_start = time.perf_counter()
     classifier.fit(x_train, y_train)
     baseline_fit_seconds = time.perf_counter() - baseline_start
@@ -421,7 +489,10 @@ def main() -> None:
         "metrics": {"validation": embedding_val, "test": embedding_test},
         "training": {
             "examples": len(train),
+            "alpha": best_alpha,
+            "alpha_sweep": alpha_sweep,
             "method": f"scikit-learn LogisticRegression({penalty_label}, class_weight='balanced', solver='lbfgs')",
+            "sweep_seconds": round(alpha_sweep_seconds, 3),
             "fit_seconds": round(baseline_fit_seconds, 3),
             "feature_seconds": round(baseline_feature_seconds, 3),
             "seed": args.seed,
@@ -477,9 +548,13 @@ def main() -> None:
             "embedding_logreg": {
                 "artifact": _portable_path(args.baseline_out),
                 "hash_dim": ROUTER_HASH_DIM,
+                "alpha": best_alpha,
+                "alpha_sweep": alpha_sweep,
+                "alpha_selection_rule": "highest validation AUROC, then validation macro-F1, then mean 5-fold CV AUROC",
                 "threshold": embedding_threshold,
                 "validation": embedding_val,
                 "test": embedding_test,
+                "sweep_seconds": round(alpha_sweep_seconds, 3),
                 "fit_seconds": round(baseline_fit_seconds, 3),
                 "feature_seconds": round(baseline_feature_seconds, 3),
                 "runtime_vs_sklearn_max_abs_delta": runtime_delta,
@@ -498,8 +573,9 @@ def main() -> None:
             "onnxruntime": _version("onnxruntime"),
         },
         "notes": [
-            "Labels are weak proxies from Arena preferences: strong-model wins are hard, ties and weak-model wins are easy.",
+            "Labels are weak proxies from Arena preferences: strong-model wins are hard, ties and weak-model wins are easy; tie (bothbad) rows are dropped.",
             "The validation and test splits keep the natural class ratio; only training uses class weights.",
+            "The baseline alpha grid is tuned on validation with 5-fold CV AUROC error bars; the test split is never used for tuning.",
             "Domain tags are rule-based and are not part of this accuracy table.",
             sections + f" (full pool: { {k: len(v) for k, v in splits.items()} })." if (args.max_train or args.max_eval) else "All balanced examples are used.",
         ],

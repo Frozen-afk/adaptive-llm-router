@@ -48,7 +48,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--prompts", type=Path, default=PROMPTS_PATH)
     parser.add_argument("--base-url", default="", help="Evaluate an already running proxy instead of spawning a mock server")
     parser.add_argument("--out-prefix", type=Path, default=DEFAULT_OUT_PREFIX, help="Writes <prefix>.json and <prefix>.md")
-    parser.add_argument("--router-backend", choices=("baseline", "transformer", "auto"), default="baseline")
+    parser.add_argument("--router-backend", choices=("baseline", "transformer", "onnx", "auto"), default="baseline")
     parser.add_argument("--router-threshold", type=float, default=None, help="Optional override; default uses the artifact's validation-tuned threshold")
     parser.add_argument("--cache-threshold", type=float, default=0.86)
     parser.add_argument("--cache-ttl-seconds", type=float, default=3600.0)

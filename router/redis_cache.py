@@ -30,12 +30,13 @@ class RedisCacheBackend:
 
     Keys under ``key_prefix``:
     - ``stats``: hash of hit/miss/store/eviction counters
-    - ``lru``: list of entry keys, oldest first, for global capacity eviction
-    - ``scope:<hash>``: list of entry keys sharing namespace, params and guard scope
+    - ``lru``: sorted set of entry keys scored by last-use time for eviction
+    - ``scopes``: set of active scope keys (bounded stats without SCAN)
+    - ``scope:<hash>``: set of entry keys sharing namespace, params and guard scope
     - ``entry:<id>``: JSON entry with a Redis TTL
 
-    Lookups and writes are several Redis calls, not one transaction. That is
-    acceptable for a cache: concurrent writers at worst cause an extra miss.
+    Sorted sets and sets are deduplicated by Redis, so concurrent hits cannot
+    create duplicate list entries. Lookups fetch a whole scope with one MGET.
     """
 
     def __init__(
@@ -66,6 +67,7 @@ class RedisCacheBackend:
         self.strict_guard = bool(strict_guard)
         self.lexical_guard_threshold = float(lexical_guard_threshold)
         self._clock = clock
+        self._lru_seq = 0
         self._prefix = key_prefix.rstrip(":")
         if client is None:
             if redis_lib is None:
@@ -85,6 +87,10 @@ class RedisCacheBackend:
     def _lru_key(self) -> str:
         return f"{self._prefix}:lru"
 
+    @property
+    def _scopes_key(self) -> str:
+        return f"{self._prefix}:scopes"
+
     def _scope_key(self, namespace: str, params_key: str, guard: tuple[Any, ...]) -> str:
         scope = guard if self.strict_guard else tuple(guard[:3])
         raw = json.dumps([namespace, params_key, scope], separators=(",", ":"), ensure_ascii=False)
@@ -97,6 +103,11 @@ class RedisCacheBackend:
     def _incr(self, field: str, amount: int = 1) -> None:
         self._client.hincrby(self._stats_key, field, amount)
 
+    def _lru_score(self, now: float) -> float:
+        # Break same-clock ties in insertion order so ZPOPMIN is deterministic.
+        self._lru_seq += 1
+        return float(now) + (self._lru_seq % 1_000_000) * 1e-9
+
     def _load_entry(self, key: str) -> dict | None:
         raw = self._client.get(key)
         if raw is None:
@@ -108,18 +119,47 @@ class RedisCacheBackend:
             return None
         return data
 
-    def _prune_scope(self, scope_key: str) -> None:
-        if int(self._client.llen(scope_key)) == 0:
-            self._client.delete(scope_key)
+    def _load_entries(self, keys: list[str]) -> list[dict | None]:
+        if not keys:
+            return []
+        raws = self._client.mget(*keys)
+        if raws is None:
+            raws = [None] * len(keys)
+        entries: list[dict | None] = []
+        for key, raw in zip(keys, raws):
+            if raw is None:
+                entries.append(None)
+                continue
+            try:
+                entries.append(json.loads(raw))
+            except (TypeError, ValueError):
+                self._client.delete(key)
+                entries.append(None)
+        return entries
 
-    def _drop_entry(self, key: str, data: dict | None = None) -> None:
+    def _prune_scope(self, scope_key: str) -> None:
+        if int(self._client.scard(scope_key)) == 0:
+            self._client.delete(scope_key)
+            self._client.srem(self._scopes_key, scope_key)
+
+    def _drop_entry(self, key: str, data: dict | None = None, scope_key: str | None = None) -> None:
         self._client.delete(key)
-        self._client.lrem(self._lru_key, 0, key)
-        if data:
-            scope_key = data.get("scope_key")
-            if scope_key:
-                self._client.lrem(scope_key, 0, key)
-                self._prune_scope(scope_key)
+        self._client.zrem(self._lru_key, key)
+        scope = scope_key or (data or {}).get("scope_key")
+        if scope:
+            self._client.srem(scope, key)
+            self._prune_scope(scope)
+
+    def _pop_lru_member(self) -> str | None:
+        popped = self._client.zpopmin(self._lru_key, 1)
+        if not popped:
+            return None
+        if isinstance(popped, dict):
+            return next(iter(popped), None)
+        first = popped[0]
+        if isinstance(first, (list, tuple)):
+            return first[0] if first else None
+        return first
 
     # -- CacheBackend protocol ------------------------------------------------
     def lookup(
@@ -138,14 +178,15 @@ class RedisCacheBackend:
         best_key: str | None = None
         best_data: dict | None = None
         best_similarity = -math.inf
-        for key in self._client.lrange(scope_key, 0, -1):
-            data = self._load_entry(key)
+        members = sorted(self._client.smembers(scope_key) or ())
+        entries = self._load_entries(members)
+        for key, data in zip(members, entries):
             if data is None:
-                self._client.lrem(scope_key, 0, key)
+                self._drop_entry(key, None, scope_key)
                 self._incr("expirations")
                 continue
             if float(data.get("expires_at", 0.0)) <= now:
-                self._drop_entry(key, data)
+                self._drop_entry(key, data, scope_key)
                 self._incr("expirations")
                 continue
             if data.get("namespace") != namespace or data.get("params_key") != params_key:
@@ -170,12 +211,10 @@ class RedisCacheBackend:
                 best_similarity = similarity
                 best_key = key
                 best_data = data
+        self._prune_scope(scope_key)
         if best_key is not None and best_data is not None and best_similarity >= self.threshold:
-            # Refresh recency in both lists.
-            self._client.lrem(scope_key, 0, best_key)
-            self._client.rpush(scope_key, best_key)
-            self._client.lrem(self._lru_key, 0, best_key)
-            self._client.rpush(self._lru_key, best_key)
+            # ZADD updates the recency score and never creates a duplicate.
+            self._client.zadd(self._lru_key, {best_key: self._lru_score(now)})
             self._incr("hits")
             return CacheHit(
                 payload=copy.deepcopy(best_data["payload"]),
@@ -202,13 +241,15 @@ class RedisCacheBackend:
         now = self._clock()
 
         # Replace a near-duplicate in the same scope instead of storing it twice.
-        for key in self._client.lrange(scope_key, 0, -1):
-            data = self._load_entry(key)
+        members = sorted(self._client.smembers(scope_key) or ())
+        entries = self._load_entries(members)
+        for key, data in zip(members, entries):
             if data is None:
-                self._client.lrem(scope_key, 0, key)
+                self._drop_entry(key, None, scope_key)
+                self._incr("expirations")
                 continue
             if float(data.get("expires_at", 0.0)) <= now:
-                self._drop_entry(key, data)
+                self._drop_entry(key, data, scope_key)
                 self._incr("expirations")
                 continue
             entry_guard = tuple(tuple(part) for part in data.get("guard", []))
@@ -224,18 +265,22 @@ class RedisCacheBackend:
                 continue
             entry_embedding = tuple(float(value) for value in data.get("embedding", []))
             if len(entry_embedding) == len(vector) and dot_product(vector, entry_embedding) >= self.threshold:
-                self._client.lrem(scope_key, 0, key)
-                self._client.lrem(self._lru_key, 0, key)
-                self._client.delete(key)
-                self._prune_scope(scope_key)
+                self._drop_entry(key, data, scope_key)
                 break
+        self._prune_scope(scope_key)
 
         # Evict globally least-recently-used entries until there is room.
-        while int(self._client.llen(self._lru_key)) >= self.max_entries:
-            old_key = self._client.lpop(self._lru_key)
+        while int(self._client.zcard(self._lru_key)) >= self.max_entries:
+            old_key = self._pop_lru_member()
             if not old_key:
                 break
             old_data = self._load_entry(old_key)
+            if old_data is None:
+                # The entry expired in Redis before its LRU turn; clean the
+                # scope membership if the data is unavailable.
+                self._client.delete(old_key)
+                self._incr("expirations")
+                continue
             self._drop_entry(old_key, old_data)
             self._incr("evictions")
 
@@ -254,8 +299,9 @@ class RedisCacheBackend:
         }
         redis_ttl = max(1, int(math.ceil(self.ttl_seconds)))
         self._client.setex(key, redis_ttl, json.dumps(data, ensure_ascii=False, separators=(",", ":")))
-        self._client.rpush(scope_key, key)
-        self._client.rpush(self._lru_key, key)
+        self._client.sadd(scope_key, key)
+        self._client.sadd(self._scopes_key, scope_key)
+        self._client.zadd(self._lru_key, {key: self._lru_score(now)})
         self._incr("stores")
 
     def clear(self) -> None:
@@ -269,14 +315,10 @@ class RedisCacheBackend:
         hits = counters.get("hits", 0)
         misses = counters.get("misses", 0)
         total = hits + misses
-        try:
-            buckets = sum(1 for _ in self._client.scan_iter(match=f"{self._prefix}:scope:*"))
-        except Exception:  # pragma: no cover - backend/connection issue
-            buckets = 0
         return {
             "backend": "redis",
-            "entries": int(self._client.llen(self._lru_key)),
-            "buckets": buckets,
+            "entries": int(self._client.zcard(self._lru_key)),
+            "buckets": int(self._client.scard(self._scopes_key)),
             "capacity": self.max_entries,
             "threshold": self.threshold,
             "ttl_seconds": self.ttl_seconds,

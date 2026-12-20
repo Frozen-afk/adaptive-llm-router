@@ -31,6 +31,7 @@ class MaxBodySizeMiddleware:
     def __init__(self, app, max_bytes: int) -> None:
         self.app = app
         self.max_bytes = max(0, int(max_bytes))
+        self.enabled = self.max_bytes > 0
 
     async def _reject(self, send) -> None:
         body = json.dumps(
@@ -56,7 +57,7 @@ class MaxBodySizeMiddleware:
         await send({"type": "http.response.body", "body": body})
 
     async def __call__(self, scope, receive, send) -> None:
-        if scope["type"] != "http":
+        if scope["type"] != "http" or not self.enabled:
             await self.app(scope, receive, send)
             return
         headers = {key.lower(): value for key, value in scope.get("headers", [])}
@@ -127,6 +128,9 @@ def create_app(settings: Settings | None = None, service: RouterService | None =
     app.state.settings = settings
     app.state.service = svc
 
+    # Starlette wraps the last-added middleware outermost. Add the body limit
+    # first so CORS stays outermost and 413 responses keep CORS headers.
+    app.add_middleware(MaxBodySizeMiddleware, max_bytes=settings.max_request_bytes)
     origins = [origin.strip() for origin in settings.cors_origins.split(",") if origin.strip()]
     if origins:
         app.add_middleware(
@@ -140,7 +144,6 @@ def create_app(settings: Settings | None = None, service: RouterService | None =
                 "x-router-routing-ms", "x-router-latency-ms", "x-router-fallback-from",
             ],
         )
-    app.add_middleware(MaxBodySizeMiddleware, max_bytes=settings.max_request_bytes)
 
     static_dir = settings.static_dir
     static_dir.mkdir(parents=True, exist_ok=True)
@@ -212,6 +215,18 @@ def create_app(settings: Settings | None = None, service: RouterService | None =
         threshold_override: float | None = None
         raw_threshold = request.headers.get("x-router-threshold")
         if raw_threshold is not None and raw_threshold.strip() != "":
+            if settings.allow_threshold_header is None:
+                threshold_allowed = (not settings.admin_api_key) or admin_authorized(request)
+            elif settings.allow_threshold_header:
+                threshold_allowed = True
+            else:
+                threshold_allowed = admin_authorized(request) if settings.admin_api_key else False
+            if not threshold_allowed:
+                return _error(
+                    403,
+                    "x-router-threshold requires admin authentication or ALLOW_THRESHOLD_HEADER=true.",
+                    "authentication_error" if settings.admin_api_key else "permission_error",
+                )
             try:
                 threshold_override = float(raw_threshold)
             except ValueError:

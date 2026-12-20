@@ -35,6 +35,13 @@ def _optional_int(env: dict[str, str], name: str) -> int | None:
     return None if raw is None or raw.strip() == "" else int(raw)
 
 
+def _optional_bool(env: dict[str, str], name: str) -> bool | None:
+    raw = env.get(name)
+    if raw is None or raw.strip() == "":
+        return None
+    return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
 def _path(env: dict[str, str], name: str, default: Path) -> Path:
     raw = env.get(name)
     if not raw:
@@ -81,11 +88,14 @@ class Settings:
 
     # Production limits and upstream resilience
     admin_api_key: str = ""
-    max_request_bytes: int = 1_048_576
+    allow_threshold_header: bool | None = None  # None = off when ADMIN_API_KEY is set
+    max_request_bytes: int = 1_048_576  # 0 disables the limit
     upstream_max_retries: int = 2
     upstream_retry_base_delay: float = 0.25
     upstream_retry_max_delay: float = 2.0
     tier_fallback_enabled: bool = False
+    stream_include_usage: bool = True
+    onnx_intra_op_threads: int = 1
 
     # Cost model (USD per million tokens, keyed by model name)
     pricing_path: Path = ROOT / "config" / "prices.json"
@@ -98,6 +108,12 @@ class Settings:
     db_path: Path = ROOT / "data" / "router.db"
     static_dir: Path = ROOT / "router" / "static"
     cors_origins: str = "*"
+
+    def __post_init__(self) -> None:
+        if self.max_request_bytes < 0:
+            raise ValueError("MAX_REQUEST_BYTES must be 0 or greater (0 disables the limit)")
+        if self.onnx_intra_op_threads < 1:
+            raise ValueError("ONNX_INTRA_OP_THREADS must be at least 1")
 
     @classmethod
     def from_env(cls, env: dict[str, str] | None = None) -> "Settings":
@@ -132,11 +148,14 @@ class Settings:
             redis_url=env.get("REDIS_URL", base.redis_url),
             redis_key_prefix=env.get("REDIS_KEY_PREFIX", base.redis_key_prefix),
             admin_api_key=env.get("ADMIN_API_KEY", ""),
+            allow_threshold_header=_optional_bool(env, "ALLOW_THRESHOLD_HEADER"),
             max_request_bytes=_int(env, "MAX_REQUEST_BYTES", base.max_request_bytes),
             upstream_max_retries=_int(env, "UPSTREAM_MAX_RETRIES", base.upstream_max_retries),
             upstream_retry_base_delay=_float(env, "UPSTREAM_RETRY_BASE_DELAY", base.upstream_retry_base_delay),
             upstream_retry_max_delay=_float(env, "UPSTREAM_RETRY_MAX_DELAY", base.upstream_retry_max_delay),
             tier_fallback_enabled=_bool(env.get("TIER_FALLBACK_ENABLED"), base.tier_fallback_enabled),
+            stream_include_usage=_bool(env.get("STREAM_INCLUDE_USAGE"), base.stream_include_usage),
+            onnx_intra_op_threads=_int(env, "ONNX_INTRA_OP_THREADS", base.onnx_intra_op_threads),
             pricing_path=_path(env, "PRICING_PATH", base.pricing_path),
             mock_small_latency_ms=_float(env, "MOCK_SMALL_LATENCY_MS", base.mock_small_latency_ms),
             mock_strong_latency_ms=_float(env, "MOCK_STRONG_LATENCY_MS", base.mock_strong_latency_ms),

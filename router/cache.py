@@ -67,19 +67,36 @@ def guard_compatible(
 ) -> bool:
     """Shared guard rule for in-memory and Redis backends.
 
-    Strict mode requires identical anchors and content tokens. Semantic mode
-    requires identical anchors and, when lexical overlap is high, identical
-    content tokens; genuinely different wording relies on the neural vector.
+    Guards are case-folded, so "France" and "france" share one guard. Strict
+    mode requires identical numbers, negations and content tokens. Semantic
+    mode always checks numbers and negations, always blocks a one-for-one
+    content-token swap (for example france/germany or compare/explain) even
+    when the lexical cosine is low, and blocks small content changes when the
+    lexical hash is also close (for example a template prompt that swaps one
+    object and one modifier). Other wording changes rely on the neural vector.
     """
     entry_guard = coerce_guard(entry_guard_raw)
     guard = coerce_guard(guard_raw)
     if strict_guard:
         return entry_guard == guard
-    if entry_guard[:3] != guard[:3]:
+    if entry_guard[1:3] != guard[1:3]:
         return False
-    if entry_lexical is not None and len(entry_lexical) == len(query_lexical):
-        if dot_product(query_lexical, entry_lexical) >= lexical_guard_threshold:
-            return entry_guard[3] == guard[3]
+    entry_content = set(entry_guard[3])
+    query_content = set(guard[3])
+    if entry_content != query_content:
+        entry_only = entry_content - query_content
+        query_only = query_content - entry_content
+        if len(entry_only) == 1 and len(query_only) == 1:
+            return False
+        # A near-subset with only one or two added task words is still a
+        # different request (for example "reverse a list" vs "reverse a list
+        # in Python" when the other prompt asks to write a function).
+        if (not entry_only or not query_only) and max(len(entry_only), len(query_only)) <= 2:
+            return False
+        if len(entry_only) <= 2 and len(query_only) <= 2:
+            if entry_lexical is not None and len(entry_lexical) == len(query_lexical):
+                if dot_product(entry_lexical, query_lexical) >= 0.55:
+                    return False
     return True
 
 
@@ -164,24 +181,6 @@ class SemanticCache:
         scope = guard if self.strict_guard else tuple(guard[:3])
         return (namespace, params_key, scope)
 
-    @staticmethod
-    def _coerce_guard(guard: tuple[Any, ...] | None) -> tuple[Any, ...]:
-        if guard is None:
-            return _EMPTY_GUARD
-        if len(guard) == 3:
-            return tuple(guard) + ((),)
-        return tuple(guard)
-
-    @staticmethod
-    def _normalize(values: list[float] | tuple[float, ...], expected_dim: int | None = None) -> tuple[float, ...]:
-        if expected_dim is not None and len(values) != expected_dim:
-            raise ValueError(f"embedding has dimension {len(values)}, expected {expected_dim}")
-        vector = tuple(float(value) for value in values)
-        norm = math.sqrt(sum(value * value for value in vector))
-        if norm == 0.0:
-            return vector
-        return tuple(value / norm for value in vector)
-
     def _remove_entry(self, key: int) -> CacheEntry:
         entry = self._entries.pop(key)
         bucket_key = self._bucket_key(entry.namespace, entry.params_key, entry.guard)
@@ -199,11 +198,7 @@ class SemanticCache:
             self._expirations += 1
 
     def _unit_vector(self, embedding: list[float] | tuple[float, ...]) -> tuple[float, ...]:
-        return self._normalize(embedding, self.dim)
-
-    @staticmethod
-    def _dot(left: tuple[float, ...], right: tuple[float, ...]) -> float:
-        return max(-1.0, min(1.0, sum(a * b for a, b in zip(left, right))))
+        return normalize_vector(embedding, self.dim)
 
     def _guard_ok(
         self,
@@ -232,8 +227,8 @@ class SemanticCache:
         lexical_embedding: list[float] | tuple[float, ...] | None = None,
     ) -> CacheHit | None:
         vector = self._unit_vector(embedding)
-        guard = self._coerce_guard(guard)
-        query_lexical = self._normalize(lexical_embedding) if lexical_embedding is not None else vector
+        guard = coerce_guard(guard)
+        query_lexical = normalize_vector(lexical_embedding) if lexical_embedding is not None else vector
         bucket_key = self._bucket_key(namespace, params_key, guard)
         with self._lock:
             now = self._clock()
@@ -246,7 +241,7 @@ class SemanticCache:
                     continue
                 if not self._guard_ok(entry, guard, query_lexical):
                     continue
-                similarity = self._dot(vector, entry.embedding)
+                similarity = dot_product(vector, entry.embedding)
                 if similarity > best_similarity:
                     best_similarity = similarity
                     best_key = key
@@ -273,8 +268,8 @@ class SemanticCache:
         lexical_embedding: list[float] | tuple[float, ...] | None = None,
     ) -> None:
         vector = self._unit_vector(embedding)
-        guard = self._coerce_guard(guard)
-        query_lexical = self._normalize(lexical_embedding) if lexical_embedding is not None else vector
+        guard = coerce_guard(guard)
+        query_lexical = normalize_vector(lexical_embedding) if lexical_embedding is not None else vector
         bucket_key = self._bucket_key(namespace, params_key, guard)
         with self._lock:
             now = self._clock()
@@ -288,7 +283,7 @@ class SemanticCache:
                     continue
                 if not self._guard_ok(entry, guard, query_lexical):
                     continue
-                if self._dot(vector, entry.embedding) >= self.threshold:
+                if dot_product(vector, entry.embedding) >= self.threshold:
                     replace_key = key
                     break
             if replace_key is not None:

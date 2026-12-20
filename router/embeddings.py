@@ -54,6 +54,7 @@ class OnnxSentenceEmbedder:
         session: Any = None,
         tokenizer: Any = None,
         dim: int | None = None,
+        intra_op_num_threads: int = 1,
     ) -> None:
         model_dir = Path(model_dir)
         self.model_dir = model_dir
@@ -79,6 +80,7 @@ class OnnxSentenceEmbedder:
                 ) from exc
             options = ort.SessionOptions()
             options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+            options.intra_op_num_threads = max(1, int(intra_op_num_threads))
             session = ort.InferenceSession(
                 str(self.model_path), sess_options=options, providers=["CPUExecutionProvider"]
             )
@@ -135,6 +137,8 @@ class OnnxSentenceEmbedder:
             ids = [int(value) for value in encoding]
             mask = [1] * len(ids)
             type_ids = [0] * len(ids)
+        if not ids:
+            return [0.0] * self.dim
         raw_feeds: dict[str, list[list[int]]] = {
             "input_ids": [ids],
             "attention_mask": [mask],
@@ -143,10 +147,31 @@ class OnnxSentenceEmbedder:
         feeds: dict[str, Any] = {name: raw_feeds[name] for name in self._input_names if name in raw_feeds}
         try:
             import numpy as np
-
-            feeds = {name: np.asarray(values, dtype=np.int64) for name, values in feeds.items()}
-        except ImportError:
-            pass  # injected fake sessions accept plain lists
+        except ImportError:  # pragma: no cover - onnxruntime always installs numpy
+            np = None
+        if np is not None:
+            array_feeds = {name: np.asarray(values, dtype=np.int64) for name, values in feeds.items()}
+            outputs = self.session.run(None, array_feeds)
+            array = np.asarray(outputs[0], dtype=np.float32)
+            if array.ndim == 3:
+                token_vectors = array[0]
+                mask_array = np.asarray(mask[: token_vectors.shape[0]], dtype=np.float32)
+                if mask_array.size < token_vectors.shape[0]:
+                    mask_array = np.pad(mask_array, (0, token_vectors.shape[0] - mask_array.size))
+                total = float(mask_array.sum())
+                if total <= 0.0:
+                    return [0.0] * self.dim
+                pooled_array = (token_vectors[: mask_array.size] * mask_array[:, None]).sum(axis=0) / total
+            elif array.ndim == 2:
+                pooled_array = array[0]
+            elif array.ndim == 1:
+                pooled_array = array
+            else:
+                return [0.0] * self.dim
+            norm = float(np.linalg.norm(pooled_array))
+            if not np.isfinite(norm) or norm == 0.0:
+                return pooled_array.astype(float).tolist()
+            return (pooled_array / norm).astype(float).tolist()
         outputs = self.session.run(None, feeds)
         raw = outputs[0]
         data = raw.tolist() if hasattr(raw, "tolist") else raw
@@ -184,5 +209,6 @@ def make_embedder(settings: Settings) -> Embedder:
         return OnnxSentenceEmbedder(
             settings.cache_onnx_model_dir,
             max_length=settings.cache_onnx_max_length,
+            intra_op_num_threads=settings.onnx_intra_op_threads,
         )
     raise ValueError(f"Unknown CACHE_EMBEDDER={settings.cache_embedder!r}; use 'hash' or 'onnx'")

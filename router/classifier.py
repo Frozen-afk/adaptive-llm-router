@@ -19,20 +19,44 @@ _BACKEND_NAMES = {"auto", "baseline", "transformer", "onnx"}
 _LOGREG_TYPE = "hashed_embedding_logreg"
 
 
+def _token_to_id(tokenizer: Any, token: str, attribute: str) -> int:
+    """Resolve a special-token id from a tokenizer vocabulary."""
+    token_to_id = getattr(tokenizer, "token_to_id", None)
+    if callable(token_to_id):
+        try:
+            value = token_to_id(token)
+        except Exception:
+            value = None
+        if value is not None:
+            return int(value)
+    convert = getattr(tokenizer, "convert_tokens_to_ids", None)
+    if callable(convert):
+        try:
+            value = convert(token)
+        except Exception:
+            value = None
+        unknown = getattr(tokenizer, "unk_token_id", None)
+        if value is not None and (unknown is None or value != unknown):
+            return int(value)
+    value = getattr(tokenizer, attribute, None)
+    if value is not None:
+        return int(value)
+    raise ValueError(f"cannot resolve {token} id from tokenizer vocabulary")
+
+
 def encode_texts_head_tail(tokenizer: Any, texts: list[str], max_length: int) -> dict[str, list[list[int]]]:
     """Tokenize ``texts`` and keep both the start and end of long prompts.
 
-    Normal truncation throws away the actual question when a long code block or
-    system specification comes first. This keeps ``max_length // 2`` tokens
-    from the head and the rest from the tail, then pads the batch. Works with
-    Hugging Face tokenizers and the small ``FastTokenizerAdapter`` below.
+    Every sequence is wrapped as ``[CLS] + ids + [SEP]``. The two special
+    tokens are resolved from the tokenizer vocabulary and reserved from
+    ``max_length``. The remaining budget is split between the head and the
+    tail, then the batch is padded. Works with Hugging Face tokenizers and the
+    small ``FastTokenizerAdapter`` below.
     """
     max_length = max(8, int(max_length))
-    try:
-        special_ids = [int(value) for value in tokenizer.build_inputs_with_special_tokens([])]
-    except Exception:
-        special_ids = []
-    budget = max(1, max_length - len(special_ids))
+    cls_id = _token_to_id(tokenizer, "[CLS]", "cls_token_id")
+    sep_id = _token_to_id(tokenizer, "[SEP]", "sep_token_id")
+    budget = max(1, max_length - 2)
     head = budget // 2
     tail = budget - head
     ids_batch: list[list[int]] = []
@@ -43,15 +67,14 @@ def encode_texts_head_tail(tokenizer: Any, texts: list[str], max_length: int) ->
             ids = list(tokenizer.encode(text, add_special_tokens=False))
         if len(ids) > budget:
             ids = ids[:head] + (ids[-tail:] if tail else [])
-        if hasattr(tokenizer, "build_inputs_with_special_tokens"):
-            ids = list(tokenizer.build_inputs_with_special_tokens(ids))
-        elif special_ids:
-            ids = special_ids[:1] + ids + special_ids[1:]
-        ids_batch.append(ids)
+        ids_batch.append([cls_id] + ids + [sep_id])
     width = max((len(ids) for ids in ids_batch), default=0)
     pad_id = getattr(tokenizer, "pad_token_id", None)
     if pad_id is None:
-        pad_id = 0
+        try:
+            pad_id = _token_to_id(tokenizer, "[PAD]", "pad_token_id")
+        except ValueError:
+            pad_id = 0
     encoded: dict[str, list[list[int]]] = {
         "input_ids": [ids + [int(pad_id)] * (width - len(ids)) for ids in ids_batch],
         "attention_mask": [[1] * len(ids) + [0] * (width - len(ids)) for ids in ids_batch],
@@ -68,23 +91,32 @@ class FastTokenizerAdapter:
     def __init__(self, tokenizer: Any, pad_token_id: int | None = None) -> None:
         self._tokenizer = tokenizer
         self.model_input_names = ["input_ids", "attention_mask"]
+        self.cls_token_id = self.token_to_id("[CLS]")
+        self.sep_token_id = self.token_to_id("[SEP]")
+        if self.cls_token_id is None or self.sep_token_id is None:
+            raise ValueError("tokenizer vocabulary is missing [CLS] or [SEP]")
         if pad_token_id is None:
             for token in ("[PAD]", "<pad>", "[pad]"):
-                try:
-                    value = tokenizer.token_to_id(token)
-                except Exception:
-                    value = None
-                if value is not None:
-                    pad_token_id = int(value)
+                pad_token_id = self.token_to_id(token)
+                if pad_token_id is not None:
                     break
         self.pad_token_id = 0 if pad_token_id is None else int(pad_token_id)
 
+    def token_to_id(self, token: str) -> int | None:
+        try:
+            value = self._tokenizer.token_to_id(token)
+        except Exception:
+            value = None
+        return None if value is None else int(value)
+
     def encode(self, text: str, add_special_tokens: bool = True, truncation: bool = False) -> list[int]:
-        # No build_inputs_with_special_tokens method on purpose: the HF
-        # DebertaV2Tokenizer used by training/runtime leaves special tokens out
-        # of this helper's head+tail path, so the ONNX adapter must match it.
-        encoding = self._tokenizer.encode(text, add_special_tokens=add_special_tokens)
+        # The head+tail path wraps [CLS] and [SEP] itself; keep this helper
+        # content-only so PyTorch and ONNX receive identical token ids.
+        encoding = self._tokenizer.encode(text, add_special_tokens=False)
         return list(encoding.ids)
+
+    def build_inputs_with_special_tokens(self, ids: list[int]) -> list[int]:
+        return [self.cls_token_id] + list(ids) + [self.sep_token_id]
 
 
 
@@ -223,6 +255,7 @@ class OnnxHardnessBackend:
         max_length: int | None = None,
         session: Any = None,
         tokenizer: Any = None,
+        intra_op_num_threads: int = 1,
     ) -> None:
         model_dir = Path(model_dir)
         if not model_dir.exists():
@@ -249,6 +282,7 @@ class OnnxHardnessBackend:
                 raise FileNotFoundError(f"no ONNX router model found in {model_dir}")
             options = ort.SessionOptions()
             options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+            options.intra_op_num_threads = max(1, int(intra_op_num_threads))
             session = ort.InferenceSession(
                 str(self.model_path), sess_options=options, providers=["CPUExecutionProvider"]
             )
@@ -334,7 +368,11 @@ class Router:
     def _load_backend(self, backend: str) -> HardnessBackend:
         model_dir = self.settings.router_model_dir
         if backend == "onnx":
-            return OnnxHardnessBackend(model_dir, self.settings.router_max_length)
+            return OnnxHardnessBackend(
+                model_dir,
+                self.settings.router_max_length,
+                intra_op_num_threads=self.settings.onnx_intra_op_threads,
+            )
         if backend == "transformer":
             return TransformerHardnessBackend(model_dir, self.settings.router_max_length)
         if backend == "baseline":
@@ -342,7 +380,11 @@ class Router:
         # auto: fastest trained artifact first, then PyTorch encoder, then baseline.
         if _has_onnx_artifact(model_dir):
             try:
-                return OnnxHardnessBackend(model_dir, self.settings.router_max_length)
+                return OnnxHardnessBackend(
+                    model_dir,
+                    self.settings.router_max_length,
+                    intra_op_num_threads=self.settings.onnx_intra_op_threads,
+                )
             except Exception as exc:  # optional dependency or broken export
                 logger.warning("ONNX router unavailable (%s); trying other backends.", exc)
         if _has_transformer_artifact(model_dir):

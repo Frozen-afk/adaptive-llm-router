@@ -6,7 +6,7 @@ import importlib.util
 import json
 import sys
 
-from router.cache import SemanticCache
+from router.cache import SemanticCache, guard_compatible
 from router.config import ROOT, Settings
 from router.features import cache_guard, cache_guard_messages, hash_embed
 from router.providers import OpenAICompatibleProvider, mock_answer
@@ -31,9 +31,22 @@ def test_lowercase_entity_and_noun_swaps_do_not_collide() -> None:
         assert cache.lookup("auto", "{}", _embed(negative), guard=cache_guard(negative)) is None
 
 
-def test_guard_covers_sentence_initial_proper_nouns_and_system_messages() -> None:
-    assert cache_guard("France is known for what?")[0] == ("france",)
-    assert cache_guard("Germany is known for what?")[0] == ("germany",)
+def test_guard_normalizes_hyphens_and_blocks_near_subsets() -> None:
+    assert cache_guard("Explain the trade-offs.") == cache_guard("Explain the tradeoffs.")
+    entry = cache_guard("How do I reverse a list in Python?")
+    query = cache_guard("write a python function to reverse a list")
+    query_lexical = tuple(_embed("write a python function to reverse a list"))
+    assert not guard_compatible(False, entry, query, None, query_lexical, 0.70)
+    short = cache_guard("Explain photosynthesis.")
+    longer = cache_guard("Explain photosynthesis in plants during daylight with examples.")
+    assert guard_compatible(False, short, longer, None, tuple(_embed("longer")), 0.70)
+
+
+def test_guard_covers_name_swaps_system_messages_and_case() -> None:
+    assert cache_guard("France is known for what?") != cache_guard("Germany is known for what?")
+    assert "france" in cache_guard("France is known for what?")[3]
+    assert cache_guard("What is the capital of France?") == cache_guard("what is the capital of france?")
+    assert cache_guard("Compare Python and Java") != cache_guard("Explain Python and Java")
 
     json_messages = [
         {"role": "system", "content": "Reply in JSON."},
@@ -143,8 +156,8 @@ def test_passthrough_uses_openai_base_unless_model_is_small() -> None:
     provider = OpenAICompatibleProvider(settings)
     assert provider._endpoint_for("llama3.2:3b") == ("http://localhost:11434/v1", "ollama-key")
     assert provider._endpoint_for("gpt-4.1-mini") == ("https://api.openai.com/v1", "openai-key")
-    # Explicit passthrough of the strong model also uses the default endpoint.
-    assert provider._endpoint_for("gpt-4o") == ("https://api.openai.com/v1", "openai-key")
+    # Explicit passthrough of the configured strong model honors its endpoint.
+    assert provider._endpoint_for("gpt-4o") == ("https://strong.example/v1", "strong-key")
     # Router-driven tiers still honor per-tier overrides.
     assert provider._endpoint_for("gpt-4o", tier="strong") == ("https://strong.example/v1", "strong-key")
     assert provider._endpoint_for("llama3.2:3b", tier="small") == ("http://localhost:11434/v1", "ollama-key")
@@ -286,3 +299,74 @@ def test_eval_strong_calls_exclude_cache_hits() -> None:
     assert summary["provider_calls"] == 2
     assert summary["strong_calls"] == 1
     assert summary["small_calls"] == 1
+
+
+def test_semantic_guard_blocks_short_lowercase_swap_and_task_verb_swap() -> None:
+    from router.cache import guard_compatible
+
+    assert not guard_compatible(
+        False,
+        cache_guard("capital of france?"),
+        cache_guard("capital of germany?"),
+        None,
+        None,
+        0.70,
+    )
+    assert not guard_compatible(
+        False,
+        cache_guard("Compare Python and Java"),
+        cache_guard("Explain Python and Java"),
+        None,
+        None,
+        0.70,
+    )
+    assert guard_compatible(
+        False,
+        cache_guard("What is the difference between TCP and UDP?"),
+        cache_guard("How do TCP and UDP compare?"),
+        None,
+        None,
+        0.70,
+    )
+
+
+def test_case_only_prompt_hits_cache() -> None:
+    cache = SemanticCache(threshold=0.86, ttl_seconds=60, max_entries=10, dim=64)
+    original = "What is the capital of France?"
+    repeat = "what is the capital of france?"
+    assert cache_guard(original) == cache_guard(repeat)
+    cache.put("auto", "{}", _embed(original), {"answer": "Paris"}, guard=cache_guard(original))
+    hit = cache.lookup("auto", "{}", _embed(repeat), guard=cache_guard(repeat))
+    assert hit is not None and hit.payload == {"answer": "Paris"}
+
+
+def test_guard_and_difficulty_features_truncate_to_8000_chars() -> None:
+    from router.features import difficulty_features
+
+    base = "word " * 2000  # 10,000 characters, truncated at 8,000
+    assert cache_guard(base + "france") == cache_guard(base + "germany")
+    assert difficulty_features(base + "alpha") == difficulty_features(base + "beta")
+
+
+def test_settings_validation_and_threshold_header_defaults() -> None:
+    import pytest
+
+    with pytest.raises(ValueError):
+        Settings(max_request_bytes=-1)
+    with pytest.raises(ValueError):
+        Settings(onnx_intra_op_threads=0)
+    assert Settings(max_request_bytes=0).max_request_bytes == 0
+    assert Settings(admin_api_key="key").allow_threshold_header is None
+    env = Settings.from_env({"ADMIN_API_KEY": "key", "ALLOW_THRESHOLD_HEADER": "true", "MAX_REQUEST_BYTES": "0"})
+    assert env.allow_threshold_header is True and env.max_request_bytes == 0
+
+
+def test_eval_parser_accepts_onnx_router_backend(monkeypatch) -> None:
+    spec = importlib.util.spec_from_file_location("run_evals_onnx_choice", ROOT / "evals" / "run_evals.py")
+    module = importlib.util.module_from_spec(spec)
+    assert spec and spec.loader
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    monkeypatch.setattr(sys, "argv", ["run_evals.py", "--router-backend", "onnx"])
+    args = module.parse_args()
+    assert args.router_backend == "onnx"

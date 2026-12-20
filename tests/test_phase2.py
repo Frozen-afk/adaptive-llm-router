@@ -13,6 +13,7 @@ import pytest
 
 from router.cache import SemanticCache
 from router.classifier import (
+    FastTokenizerAdapter,
     OnnxHardnessBackend,
     encode_texts_head_tail,
 )
@@ -23,6 +24,8 @@ from router.features import cache_guard, hash_embed
 
 class FakeTokenizer:
     pad_token_id = 0
+    cls_token_id = 99
+    sep_token_id = 98
     model_input_names = ["input_ids", "attention_mask"]
 
     def encode(self, text, add_special_tokens=True, truncation=False):
@@ -44,6 +47,42 @@ def test_head_tail_truncation_keeps_start_and_end() -> None:
     batch = encode_texts_head_tail(tokenizer, ["t1 t2", "t1 t2 t3"], max_length=10)
     assert batch["input_ids"][0] == [99, 1, 2, 98, 0]
     assert batch["attention_mask"][0] == [1, 1, 1, 1, 0]
+
+
+def test_special_tokens_are_wrapped_and_pytorch_onnx_ids_match() -> None:
+    class VocabTokenizer:
+        pad_token_id = 0
+        cls_token_id = 1
+        sep_token_id = 2
+        model_input_names = ["input_ids", "attention_mask", "token_type_ids"]
+
+        def token_to_id(self, token):
+            return {"[PAD]": 0, "[CLS]": 1, "[SEP]": 2}.get(token)
+
+        def encode(self, text, add_special_tokens=False, truncation=False):
+            return [int(part[1:]) + 10 for part in text.split()]
+
+    class RawFastTokenizer:
+        def token_to_id(self, token):
+            return {"[PAD]": 0, "[CLS]": 1, "[SEP]": 2}.get(token)
+
+        def encode(self, text, add_special_tokens=False):
+            return SimpleNamespace(ids=[int(part[1:]) + 10 for part in text.split()])
+
+    hf_tokenizer = VocabTokenizer()
+    onnx_tokenizer = FastTokenizerAdapter(RawFastTokenizer())
+    assert onnx_tokenizer.cls_token_id == 1 and onnx_tokenizer.sep_token_id == 2
+    text = " ".join(f"t{index}" for index in range(1, 15))
+    hf_encoded = encode_texts_head_tail(hf_tokenizer, [text], max_length=10)
+    onnx_encoded = encode_texts_head_tail(onnx_tokenizer, [text], max_length=10)
+    assert hf_encoded["input_ids"] == onnx_encoded["input_ids"]
+    assert hf_encoded["attention_mask"] == onnx_encoded["attention_mask"]
+    ids = hf_encoded["input_ids"][0]
+    assert ids[0] == hf_tokenizer.cls_token_id == 1
+    assert ids[-1] == hf_tokenizer.sep_token_id == 2
+    assert len(ids) == 10  # 2 special tokens + 8 content tokens (4 head + 4 tail)
+    short = encode_texts_head_tail(hf_tokenizer, ["t1 t2"], max_length=10)
+    assert short["input_ids"] == [[1, 11, 12, 2]]
 
 
 def test_onnx_router_backend_reads_metrics_and_scores(tmp_path) -> None:
@@ -104,6 +143,15 @@ def test_onnx_cache_embedder_mean_pools_and_normalizes() -> None:
     vector = embedder.embed("anything")
     assert vector == pytest.approx([1.0 / math.sqrt(2.0), 1.0 / math.sqrt(2.0), 0.0])
     assert sum(value * value for value in vector) == pytest.approx(1.0)
+
+    class EmptyTokenizer:
+        def encode(self, text):
+            return SimpleNamespace(ids=[], attention_mask=[], type_ids=[])
+
+    empty_embedder = OnnxSentenceEmbedder(
+        Path("unused"), session=FakeSentenceSession(), tokenizer=EmptyTokenizer()
+    )
+    assert empty_embedder.embed("") == [0.0, 0.0, 0.0]
 
 
 def test_embedder_factory_defaults_to_hash_and_errors_clearly(tmp_path) -> None:
@@ -168,18 +216,22 @@ def test_semantic_cache_mode_blocks_lexical_swaps_but_allows_paraphrase() -> Non
 def test_prompts_include_semantic_paraphrases_and_hard_negatives() -> None:
     rows = [json.loads(line) for line in (ROOT / "evals" / "prompts.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
     ids = {row["id"] for row in rows}
-    assert len(rows) == 156 and len(ids) == 156
+    assert len(rows) == 161 and len(ids) == 161
     pair_types = {}
     for row in rows:
         pair_types[row.get("pair_type")] = pair_types.get(row.get("pair_type"), 0) + 1
         assert row.get("reference") and row.get("key_points")
-    assert pair_types["near_duplicate"] == 20
+    assert pair_types["near_duplicate"] == 21
     assert pair_types["semantic_paraphrase"] == 10
-    assert pair_types["hard_negative"] == 8
+    assert pair_types["hard_negative"] == 10
     # The two required lowercase hard-negative groups must have different guards.
     by_id = {row["id"]: row for row in rows}
-    for left, right in (("hn01a", "hn01b"), ("hn02a", "hn02b")):
+    for left, right in (
+        ("hn01a", "hn01b"), ("hn02a", "hn02b"), ("hn09a", "hn09b"), ("hn10a", "hn10b")
+    ):
         assert cache_guard(by_id[left]["prompt"]) != cache_guard(by_id[right]["prompt"])
+    # Case-only repeat shares a guard with its base prompt.
+    assert cache_guard(by_id["b001"]["prompt"]) == cache_guard(by_id["v021"]["prompt"])
 
 
 def test_pareto_flags_collapse_duplicates_and_drop_dominated() -> None:

@@ -220,13 +220,16 @@ class RouterService:
         # SQLite writes are blocking; keep them off the event loop.
         await asyncio.to_thread(self.log.record, record)
 
-    def _cache_namespace(self, requested_model: str) -> str:
-        # Active model IDs are part of the namespace so changing a deployment's
-        # models or embedder cannot reuse answers cached under the old setup
-        # (important for a shared Redis backend).
+    def _cache_namespace(self, requested_model: str, threshold: float | None = None) -> str:
+        # Active model IDs, router backend, effective threshold and embedder are
+        # part of the namespace so changing a deployment's setup or a per-request
+        # threshold cannot reuse answers cached under the old setup (important
+        # for a shared Redis backend).
+        effective_threshold = self.router.threshold if threshold is None else float(threshold)
         return (
             f"{requested_model}|small={self.settings.small_model}"
             f"|strong={self.settings.strong_model}|embedder={self.embedder.name}"
+            f"|router={self.router.backend.name}|threshold={effective_threshold:.4f}"
         )
 
     def _parse_request(
@@ -262,18 +265,17 @@ class RouterService:
         messages: list[dict],
         cache_text: str,
     ):
-        embedding = await asyncio.to_thread(self.embedder.embed, cache_text)
-        lexical_embedding = (
-            embedding
-            if self.embedder.name == "hash"
-            else await asyncio.to_thread(hash_embed, cache_text, 512)
-        )
-        # Anchors come from every message (system and earlier turns included).
-        guard = cache_guard_messages(messages)
-        hit = await asyncio.to_thread(
-            self.cache.lookup, namespace, params_key, embedding, guard, lexical_embedding
-        )
-        return embedding, lexical_embedding, guard, hit
+        def lookup_sync():
+            embedding = self.embedder.embed(cache_text)
+            lexical_embedding = (
+                embedding if self.embedder.name == "hash" else hash_embed(cache_text, 512)
+            )
+            # Anchors come from every message (system and earlier turns included).
+            guard = cache_guard_messages(messages)
+            hit = self.cache.lookup(namespace, params_key, embedding, guard, lexical_embedding)
+            return embedding, lexical_embedding, guard, hit
+
+        return await asyncio.to_thread(lookup_sync)
 
     def _cache_hit_context(self, payload: dict, hit, routing_ms: float):
         prompt_tokens = int(payload["prompt_tokens"])
@@ -335,16 +337,21 @@ class RouterService:
     @staticmethod
     async def _stream_chunks(first_chunk, iterator) -> AsyncIterator[StreamChunk]:
         pending = first_chunk
-        while True:
-            if pending is not None:
-                chunk = pending
-                pending = None
-            else:
-                try:
-                    chunk = await anext(iterator)
-                except StopAsyncIteration:
-                    break
-            yield chunk
+        try:
+            while True:
+                if pending is not None:
+                    chunk = pending
+                    pending = None
+                else:
+                    try:
+                        chunk = await anext(iterator)
+                    except StopAsyncIteration:
+                        break
+                yield chunk
+        finally:
+            aclose = getattr(iterator, "aclose", None)
+            if aclose is not None:
+                await aclose()
 
     # ---- main entry point (non-streaming) ------------------------------
     async def complete(
@@ -409,7 +416,8 @@ class RouterService:
         )
         cache_text = "\n".join(f"{message['role']}: {message['content']}" for message in messages)
         cache_allowed = bool(self.settings.cache_enabled and not cache_bypass and self.cache is not None)
-        namespace = self._cache_namespace(requested_model)
+        effective_threshold = self.router.threshold if router_threshold is None else float(router_threshold)
+        namespace = self._cache_namespace(requested_model, threshold=effective_threshold)
 
         routing_start = time.perf_counter()
         embedding = lexical_embedding = guard = None
@@ -611,7 +619,8 @@ class RouterService:
         )
         cache_text = "\n".join(f"{message['role']}: {message['content']}" for message in messages)
         cache_allowed = bool(self.settings.cache_enabled and not cache_bypass and self.cache is not None)
-        namespace = self._cache_namespace(requested_model)
+        effective_threshold = self.router.threshold if router_threshold is None else float(router_threshold)
+        namespace = self._cache_namespace(requested_model, threshold=effective_threshold)
 
         routing_start = time.perf_counter()
         embedding = lexical_embedding = guard = None

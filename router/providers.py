@@ -457,6 +457,10 @@ class OpenAICompatibleProvider:
             raise ProviderError("Upstream returned an invalid streaming event", 502) from exc
         if not isinstance(data, dict):
             return False, None
+        if data.get("error"):
+            error = data["error"]
+            detail = error.get("message") if isinstance(error, dict) else str(error)
+            raise ProviderError(f"Upstream stream error: {detail}", 502, retryable=False)
         choices = data.get("choices") or []
         usage = data.get("usage") or {}
         content = ""
@@ -492,6 +496,8 @@ class OpenAICompatibleProvider:
         # gpt-4.1-mini off a local Ollama server when only SMALL_BASE_URL is set.
         if model == self.settings.small_model:
             return self._small_base, self._small_key
+        if model == self.settings.strong_model:
+            return self._strong_base, self._strong_key
         return self.settings.openai_base_url.rstrip("/"), self.settings.openai_api_key
 
     async def complete(
@@ -520,10 +526,20 @@ class OpenAICompatibleProvider:
         if not isinstance(content, str):
             content = str(content)
         prompt_text = "\n".join(f"{m.get('role', '')}: {m.get('content', '')}" for m in messages)
+        raw_prompt_tokens = usage.get("prompt_tokens")
+        raw_completion_tokens = usage.get("completion_tokens")
         return Completion(
             content=content,
-            prompt_tokens=int(usage.get("prompt_tokens") or estimate_tokens(prompt_text) + 4),
-            completion_tokens=int(usage.get("completion_tokens") or estimate_tokens(content)),
+            prompt_tokens=(
+                int(raw_prompt_tokens)
+                if raw_prompt_tokens is not None
+                else estimate_tokens(prompt_text) + 4
+            ),
+            completion_tokens=(
+                int(raw_completion_tokens)
+                if raw_completion_tokens is not None
+                else estimate_tokens(content)
+            ),
             finish_reason=choice.get("finish_reason") or "stop",
         )
 
@@ -535,6 +551,8 @@ class OpenAICompatibleProvider:
         if not base_url:
             raise ProviderError("No upstream base URL is configured", 500)
         payload: dict = {"model": model, "messages": messages, "stream": True}
+        if self.settings.stream_include_usage:
+            payload["stream_options"] = {"include_usage": True}
         for field in _PASSTHROUGH_FIELDS:
             if params.get(field) is not None:
                 payload[field] = params[field]
@@ -544,23 +562,26 @@ class OpenAICompatibleProvider:
         response = await self._open_stream(f"{base_url}/chat/completions", payload, headers)
         buffer: list[str] = []
         try:
-            async for line in response.aiter_lines():
-                if line == "":
-                    if not buffer:
+            try:
+                async for line in response.aiter_lines():
+                    if line == "":
+                        if not buffer:
+                            continue
+                        event = "\n".join(buffer)
+                        buffer = []
+                    elif line.startswith("data:"):
+                        buffer.append(line[5:].lstrip())
                         continue
-                    event = "\n".join(buffer)
-                    buffer = []
-                elif line.startswith("data:"):
-                    buffer.append(line[5:].lstrip())
-                    continue
-                else:
-                    # Comments, event names and ids are not content.
-                    continue
-                done, chunk = self._parse_stream_event(event)
-                if chunk is not None:
-                    yield chunk
-                if done:
-                    return
+                    else:
+                        # Comments, event names and ids are not content.
+                        continue
+                    done, chunk = self._parse_stream_event(event)
+                    if chunk is not None:
+                        yield chunk
+                    if done:
+                        return
+            except httpx.HTTPError as exc:
+                raise ProviderError(f"Upstream stream failed: {exc}", 502, retryable=True) from exc
             if buffer:
                 _done, chunk = self._parse_stream_event("\n".join(buffer))
                 if chunk is not None:
