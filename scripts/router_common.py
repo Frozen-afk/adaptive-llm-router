@@ -361,7 +361,7 @@ def format_router_report(metrics: dict) -> str:
         f"- Outcomes: {dataset.get('outcome_counts', 'n/a')}.",
         f"- Balancing: {dataset['balancing'].get('strategy', 'n/a')} "
         f"(train hard:easy {dataset['balancing'].get('train_hard_to_easy_ratio', 'n/a')}:1, "
-        f"test hard:easy {dataset['balancing'].get('test_hard_to_easy_ratio', 'n/a')}:1, seed {dataset['seed']}).",
+        f"test hard:easy {dataset['balancing'].get('test_hard_to_easy_ratio', 'n/a')}:1, seed {dataset['balancing'].get('seed', dataset.get('seed', dataset.get('seed', 'n/a')))}).",
         f"- Split sizes: train {dataset['split_sizes']['train']}, validation {dataset['split_sizes']['validation']}, test {dataset['split_sizes']['test']} "
         f"(class counts: {dataset['split_class_counts']}).",
         "",
@@ -376,7 +376,7 @@ def format_router_report(metrics: dict) -> str:
     if transformer:
         lines.append(row(f"Fine-tuned encoder: {transformer['model_name']}", transformer["test"]))
         if onnx_result:
-            lines.append(row("ONNX Runtime encoder (INT8 dynamic quantized)", onnx_result["test"]))
+            lines.append(row("ONNX Runtime encoder (float32 export)", onnx_result["test"]))
     else:
         lines.append("| Fine-tuned encoder | not trained in this run | | | | | | |")
 
@@ -448,13 +448,16 @@ def format_router_report(metrics: dict) -> str:
         for key, label in (
             ("embedding_logreg", "Hashed embedding + logistic regression"),
             ("transformer", "Fine-tuned DeBERTa-v3-xsmall (PyTorch)"),
-            ("onnx", "Fine-tuned encoder (ONNX Runtime INT8)"),
+            ("onnx", "Fine-tuned encoder (ONNX Runtime, float32)"),
         ):
             entry = latency.get(key)
             if not entry:
                 continue
+            entry_p50 = entry.get('p50_ms', entry.get('p50'))
+            entry_p95 = entry.get('p95_ms', entry.get('p95'))
+            entry_mean = entry.get('mean_ms', entry.get('mean'))
             lines.append(
-                f"| {label} | {entry['n']} | {entry['p50_ms']:.2f} ms | {entry['p95_ms']:.2f} ms | {entry['mean_ms']:.2f} ms |"
+                f"| {label} | {entry['n']} | {entry_p50:.2f} ms | {entry_p95:.2f} ms | {entry_mean:.2f} ms |"
             )
         lines += [
             "",

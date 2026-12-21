@@ -1,21 +1,21 @@
 # Evaluation results
 
-Generated: 2026-12-20T17:37:21Z
+Generated: 2026-12-21T04:29:04Z
 
 ## Summary
 
 | Strategy | Quality (/100) | Latency p50 (ms) | Latency p95 (ms) | Routing p50 / p95 (ms) | Cache hit rate | False-hit rate | Strong-model calls | Est. cost (USD) | Cost vs always-frontier |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Always frontier | 56.5 | 245.70 | 252.63 | n/a | n/a | n/a | 161/161 (100.0%) | $0.109887 | baseline |
-| Routed | 42.1 | 78.81 | 102.55 | 13.043 / 30.934 | 0.0% (0/161) | n/a | 0/161 (0.0%) | $0.002831 | saves $0.107056 (97.4%) |
-| Routed + cache | 42.1 | 84.04 | 94.80 | 17.699 / 27.260 | 17.4% (28/161) | 0.0% (0/10) | 0/161 (0.0%) | $0.002361 | saves $0.107527 (97.9%) |
+| Always frontier | 56.5 | 248.08 | 249.50 | n/a | n/a | n/a | 161/161 (100.0%) | $0.109887 | baseline |
+| Routed | 42.1 | 92.76 | 106.95 | 24.671 / 38.758 | 0.0% (0/161) | n/a | 0/161 (0.0%) | $0.002831 | saves $0.107056 (97.4%) |
+| Routed + cache | 42.1 | 104.72 | 126.16 | 35.176 / 57.579 | 17.4% (28/161) | 0.0% (0/10) | 0/161 (0.0%) | $0.002361 | saves $0.107527 (97.9%) |
 
 ## Run configuration
 
 - Prompts: 161 requests: 120 base prompts + 21 near-duplicate rewrites + 10 true semantic paraphrases + 10 hard-negative probes across 40 cache groups (19.3% repeat requests; hard negatives are expected misses).
 - Quality scorer: offline proxy scorer (not a correctness measure).
 - Provider: mock/offline. Health: `models={'auto': 'auto', 'small': 'mock-small', 'strong': 'mock-strong'}`, latency settings on mock = {'small': 60.0, 'strong': 240.0} ms.
-- Router: `onnx`, threshold 0.49, small model `mock-small`, strong model `mock-strong`.
+- Router: `onnx`, threshold 0.6311, small model `mock-small`, strong model `mock-strong`.
 - Cache: `onnx` embedder (384 dims), threshold 0.78, TTL 3600s, capacity 512. Bypassed for Routed; cleared before Routed + cache.
 - Estimated prices: mock-small: $0.15/$0.60 per 1M in/out, mock-strong: $2.50/$10.00 per 1M in/out.
 

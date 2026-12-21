@@ -1,6 +1,6 @@
 {
-  "generated_utc": "2026-12-20T17:40:53Z",
-  "elapsed_seconds": 55.7,
+  "generated_utc": "2026-12-21T04:33:23Z",
+  "elapsed_seconds": 88.3,
   "cache_embedder": "onnx",
   "router_backend": "onnx",
   "provider_delay_ms": 0.0,
@@ -93,10 +93,10 @@
       },
       "base_hits": 4,
       "quality_mean": 41.86,
-      "latency_p50_ms": 22.06,
-      "latency_p95_ms": 29.73,
-      "routing_p50_ms": 16.434,
-      "routing_p95_ms": 23.033,
+      "latency_p50_ms": 33.5,
+      "latency_p95_ms": 52.32,
+      "routing_p50_ms": 26.827,
+      "routing_p95_ms": 43.12,
       "total_cost_usd": 0.00223365
     },
     {
@@ -175,10 +175,10 @@
       },
       "base_hits": 1,
       "quality_mean": 41.94,
-      "latency_p50_ms": 20.3,
-      "latency_p95_ms": 28.39,
-      "routing_p50_ms": 15.249,
-      "routing_p95_ms": 22.839,
+      "latency_p50_ms": 36.71,
+      "latency_p95_ms": 60.56,
+      "routing_p50_ms": 28.781,
+      "routing_p95_ms": 51.424,
       "total_cost_usd": 0.00228855
     },
     {
@@ -257,10 +257,10 @@
       },
       "base_hits": 1,
       "quality_mean": 42.33,
-      "latency_p50_ms": 20.48,
-      "latency_p95_ms": 30.64,
-      "routing_p50_ms": 15.335,
-      "routing_p95_ms": 24.541,
+      "latency_p50_ms": 32.54,
+      "latency_p95_ms": 58.01,
+      "routing_p50_ms": 24.72,
+      "routing_p95_ms": 49.494,
       "total_cost_usd": 0.0023262
     },
     {
@@ -339,10 +339,10 @@
       },
       "base_hits": 1,
       "quality_mean": 42.35,
-      "latency_p50_ms": 18.8,
-      "latency_p95_ms": 32.37,
-      "routing_p50_ms": 14.293,
-      "routing_p95_ms": 27.393,
+      "latency_p50_ms": 32.68,
+      "latency_p95_ms": 54.58,
+      "routing_p50_ms": 25.684,
+      "routing_p95_ms": 47.007,
       "total_cost_usd": 0.00234555
     },
     {
@@ -421,10 +421,10 @@
       },
       "base_hits": 0,
       "quality_mean": 42.14,
-      "latency_p50_ms": 19.14,
-      "latency_p95_ms": 30.17,
-      "routing_p50_ms": 14.734,
-      "routing_p95_ms": 23.697,
+      "latency_p50_ms": 32.36,
+      "latency_p95_ms": 51.62,
+      "routing_p50_ms": 26.453,
+      "routing_p95_ms": 41.918,
       "total_cost_usd": 0.00236055
     },
     {
@@ -503,10 +503,10 @@
       },
       "base_hits": 0,
       "quality_mean": 42.25,
-      "latency_p50_ms": 19.92,
-      "latency_p95_ms": 30.71,
-      "routing_p50_ms": 15.397,
-      "routing_p95_ms": 24.468,
+      "latency_p50_ms": 31.24,
+      "latency_p95_ms": 47.49,
+      "routing_p50_ms": 24.395,
+      "routing_p95_ms": 41.291,
       "total_cost_usd": 0.00237825
     },
     {
@@ -585,10 +585,10 @@
       },
       "base_hits": 0,
       "quality_mean": 42.29,
-      "latency_p50_ms": 20.63,
-      "latency_p95_ms": 28.55,
-      "routing_p50_ms": 15.918,
-      "routing_p95_ms": 23.011,
+      "latency_p50_ms": 30.82,
+      "latency_p95_ms": 50.06,
+      "routing_p50_ms": 23.21,
+      "routing_p95_ms": 38.678,
       "total_cost_usd": 0.0023955
     },
     {
@@ -667,10 +667,10 @@
       },
       "base_hits": 0,
       "quality_mean": 42.09,
-      "latency_p50_ms": 21.5,
-      "latency_p95_ms": 30.16,
-      "routing_p50_ms": 15.602,
-      "routing_p95_ms": 24.432,
+      "latency_p50_ms": 29.92,
+      "latency_p95_ms": 46.81,
+      "routing_p50_ms": 23.203,
+      "routing_p95_ms": 40.253,
       "total_cost_usd": 0.0024465
     },
     {
@@ -749,10 +749,10 @@
       },
       "base_hits": 0,
       "quality_mean": 42.09,
-      "latency_p50_ms": 22.09,
-      "latency_p95_ms": 33.69,
-      "routing_p50_ms": 16.639,
-      "routing_p95_ms": 26.638,
+      "latency_p50_ms": 30.92,
+      "latency_p95_ms": 56.33,
+      "routing_p50_ms": 23.892,
+      "routing_p95_ms": 42.19,
       "total_cost_usd": 0.0024465
     },
     {
@@ -831,10 +831,10 @@
       },
       "base_hits": 0,
       "quality_mean": 42.13,
-      "latency_p50_ms": 24.08,
-      "latency_p95_ms": 32.61,
-      "routing_p50_ms": 17.919,
-      "routing_p95_ms": 25.91,
+      "latency_p50_ms": 30.19,
+      "latency_p95_ms": 59.83,
+      "routing_p50_ms": 23.695,
+      "routing_p95_ms": 39.966,
       "total_cost_usd": 0.0024807
     }
   ]

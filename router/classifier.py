@@ -240,11 +240,14 @@ class TransformerHardnessBackend:
 
 
 class OnnxHardnessBackend:
-    """Fine-tuned encoder exported to ONNX Runtime and dynamically INT8 quantized.
+    """Fine-tuned encoder exported to ONNX Runtime.
 
-    Uses head+tail truncation and reads ``max_length`` plus the validation-tuned
-    threshold from ``metrics.json``, like the PyTorch backend. ``session`` and
-    ``tokenizer`` can be injected for offline unit tests.
+    Prefers the float32 export (``model.onnx``) because it matches PyTorch
+    logits. ``model_int8.onnx`` is only a fallback: dynamic INT8 quantization
+    changes DeBERTa logits enough to flip routes. Uses head+tail truncation
+    and reads ``max_length`` plus the validation-tuned threshold from
+    ``metrics.json``, like the PyTorch backend. ``session`` and ``tokenizer``
+    can be injected for offline unit tests.
     """
 
     name = "onnx"
@@ -276,7 +279,7 @@ class OnnxHardnessBackend:
                     "ROUTER_BACKEND=onnx needs onnxruntime. Install requirements-onnx.txt "
                     "or use ROUTER_BACKEND=baseline."
                 ) from exc
-            candidates = [model_dir / "model_int8.onnx", model_dir / "model.onnx"]
+            candidates = [model_dir / "model.onnx", model_dir / "model_int8.onnx"]
             self.model_path = next((path for path in candidates if path.exists()), None)
             if self.model_path is None:
                 raise FileNotFoundError(f"no ONNX router model found in {model_dir}")
@@ -307,7 +310,7 @@ class OnnxHardnessBackend:
         ]
         self.info = {
             "name": self.name,
-            "type": "onnx_int8_encoder",
+            "type": "onnx_encoder",
             "model_dir": str(model_dir),
             "model_file": self.model_path.name,
             "max_length": self.max_length,
@@ -341,7 +344,7 @@ def _has_transformer_artifact(model_dir: Path) -> bool:
 
 def _has_onnx_artifact(model_dir: Path) -> bool:
     return (
-        (model_dir / "model_int8.onnx").exists() or (model_dir / "model.onnx").exists()
+        (model_dir / "model.onnx").exists() or (model_dir / "model_int8.onnx").exists()
     ) and (model_dir / "tokenizer.json").exists()
 
 class Router:

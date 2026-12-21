@@ -147,11 +147,12 @@ def main() -> None:
     else:
         print("[eval] transformer artifact not found; skipping encoder evaluation", flush=True)
 
-    # 4) ONNX Runtime INT8 encoder, if it was exported.
+    # 4) ONNX Runtime encoder (float32 export), if it was exported.
     onnx_backend = None
     onnx_info = None
     onnx_export_path = args.model_dir / "onnx_export.json"
-    if transformer_info and (args.model_dir / "model_int8.onnx").exists() and (args.model_dir / "tokenizer.json").exists():
+    has_onnx = (args.model_dir / "model.onnx").exists() or (args.model_dir / "model_int8.onnx").exists()
+    if transformer_info and has_onnx and (args.model_dir / "tokenizer.json").exists():
         try:
             onnx_backend = OnnxHardnessBackend(args.model_dir)
             onnx_threshold = float(transformer_info["threshold"])
@@ -215,7 +216,7 @@ def main() -> None:
             latency["transformer"] = benchmark_router(trans_router, texts, args.latency_samples, args.seed)
             print(f"[eval] transformer latency: {latency['transformer']}", flush=True)
         if onnx_backend is not None:
-            print("[eval] benchmarking ONNX Runtime INT8 router...", flush=True)
+            print("[eval] benchmarking ONNX Runtime router...", flush=True)
             onnx_router = Router(
                 Settings(
                     router_backend="onnx",

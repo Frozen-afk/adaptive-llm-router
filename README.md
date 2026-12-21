@@ -3,8 +3,10 @@
 │   ├── judge.py           LLM judge + offline proxy scorer
 │   ├── run_evals.py       one-command HTTP harness, cache safety + Pareto sweep
 │   ├── sweep_cache_threshold.py  ONNX/hash cache threshold sweep (paraphrase vs false hits)
-│   ├── results.md/.json  measured strategy comparison (ONNX encoder with default hash cache)
-│   ├── results_onnx_cache.md/.json  measured optional ONNX cache run (ONNX encoder + ONNX cache embedder)
-│   ├── cache_threshold_sweep.md/.json  measured cache threshold sweep
+│   ├── results.md/.json  measured strategy comparison (ONNX router, default hash cache, threshold 0.6311)
+│   ├── results_onnx_cache.md/.json  measured ONNX router + ONNX cache embedder run (cache threshold 0.78)
+│   ├── cache_threshold_sweep.md/.json  measured ONNX cache threshold sweep (recommended 0.78)
 │   ├── router_results.md  measured router comparison
 │   └── router_metrics.json  raw router metrics, sweeps and latency
+
+The README still points to the measured ONNX numbers for now.
