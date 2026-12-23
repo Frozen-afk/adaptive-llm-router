@@ -72,7 +72,7 @@
       button.type = "button";
       const top = make("span", "sample-top");
       top.append(make("span", "tag " + sample.tagClass, sample.tag));
-      top.append(make("span", "sample-go", "→"));
+      top.append(make("span", "sample-go", "Run"));
       button.append(top);
       button.append(make("span", "sample-label", sample.label));
       button.append(make("span", "sample-prompt", sample.prompt));
@@ -86,7 +86,7 @@
     state.busy = busy;
     document.querySelectorAll(".sample").forEach((button) => { button.disabled = busy; });
     $("send-button").disabled = busy;
-    $("send-label").textContent = busy ? "Working..." : "Run request";
+    $("send-label").textContent = busy ? "Working…" : "Run request";
     $("response-region").setAttribute("aria-busy", busy ? "true" : "false");
   }
 
@@ -151,7 +151,7 @@
     const region = $("response-region");
     region.replaceChildren();
     const empty = make("div", "empty-state");
-    empty.append(make("strong", "", "Sending request..."));
+    empty.append(make("strong", "", "Sending request…"));
     empty.append(make("p", "", prompt));
     region.append(empty);
   }
@@ -160,7 +160,7 @@
     const region = $("response-region");
     region.replaceChildren();
     const top = make("div", "response-top");
-    top.append(make("span", "badge badge-warn", "REQUEST FAILED"));
+    top.append(make("span", "badge badge-warn", "Request failed"));
     region.append(top);
     region.append(make("p", "response-question", "You asked: " + prompt));
     region.append(make("p", "explanation is-error", message));

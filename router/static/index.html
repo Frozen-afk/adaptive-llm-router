@@ -3,18 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#eef1ec">
   <title>Adaptive LLM Router and Semantic Cache</title>
   <meta name="description" content="OpenAI-compatible proxy that routes prompts by complexity and caches similar prompts. Try the free offline demo.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f766e'/%3E%3Ccircle cx='8' cy='16' r='3' fill='white'/%3E%3Ccircle cx='24' cy='8' r='3' fill='white'/%3E%3Ccircle cx='24' cy='24' r='3' fill='white'/%3E%3Cpath d='M11 15l10-6M11 17l10 6' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23131c19'/%3E%3Ccircle cx='8' cy='16' r='3' fill='%23eef1ec'/%3E%3Ccircle cx='24' cy='8' r='3' fill='%2360b894'/%3E%3Ccircle cx='24' cy='24' r='3' fill='%23e07a3f'/%3E%3Cpath d='M11 15l10-6M11 17l10 6' stroke='%23eef1ec' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="preload" href="/static/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/demo.css">
 </head>
-<body>
+<body class="demo-page">
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
     <nav class="nav" aria-label="Main navigation">
       <a class="brand" href="/">
         <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="5" cy="12" r="2.3"></circle>
             <circle cx="19" cy="5.5" r="2.3"></circle>
             <circle cx="19" cy="18.5" r="2.3"></circle>
@@ -32,27 +37,55 @@
   </header>
 
   <main class="page" id="main">
-    <section class="hero">
-      <p class="eyebrow">OpenAI-compatible proxy</p>
-      <h1>Send easy prompts cheap.<br>Send hard prompts strong.</h1>
-      <p class="hero-copy">
-        This proxy sits between an app and LLMs. It sends simple prompts to a small model, hard prompts to a strong model,
-        and near-duplicate prompts to a semantic cache. Every request reports where it went and what it cost.
-      </p>
-      <div class="hero-meta" aria-label="Live system status">
-        <span class="badge badge-soft" id="badge-provider">Checking provider...</span>
-        <span class="badge badge-soft" id="badge-router">Checking router...</span>
-        <span class="badge badge-soft" id="badge-cache">Checking cache...</span>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-text">
+        <p class="hero-kicker">OpenAI-compatible proxy</p>
+        <h1 id="hero-title">Easy prompts take the cheap track. Hard prompts take the strong track.</h1>
+        <p class="hero-copy">
+          This proxy sits between an app and LLMs. It sends simple prompts to a small model, hard prompts to a strong model,
+          and near-duplicate prompts to a semantic cache. Every request reports where it went and what it cost.
+        </p>
+        <div class="hero-meta" aria-label="Live system status">
+          <span class="badge badge-soft" id="badge-provider">Checking provider…</span>
+          <span class="badge badge-soft" id="badge-router">Checking router…</span>
+          <span class="badge badge-soft" id="badge-cache">Checking cache…</span>
+        </div>
       </div>
+
+      <figure class="hero-track">
+        <svg class="track" viewBox="0 0 560 320" role="img" aria-labelledby="track-title track-desc">
+          <title id="track-title">How the router sends a prompt</title>
+          <desc id="track-desc">A prompt enters on the left. A cache hit returns the stored answer at zero cost. A miss goes to the small model for easy prompts, or to the strong model for hard prompts. All three paths end at the reply on the right.</desc>
+
+          <path class="track-line is-cache" d="M104 146 C 140 146, 140 52, 176 52 L 388 52 C 424 52, 420 146, 456 146"></path>
+          <text class="track-label is-cache" x="282" y="40">cache hit: answer at $0</text>
+
+          <path class="track-line is-small" d="M104 158 L 456 158"></path>
+          <text class="track-label is-small" x="282" y="146">easy prompt: small model</text>
+
+          <path class="track-line is-strong" d="M104 170 C 140 170, 140 262, 176 262 L 388 262 C 424 262, 420 170, 456 170"></path>
+          <text class="track-label is-strong" x="282" y="284">hard prompt: strong model</text>
+
+          <g class="track-node">
+            <rect x="12" y="132" width="92" height="52" rx="4"></rect>
+            <text x="58" y="163">prompt</text>
+          </g>
+          <g class="track-node">
+            <rect x="456" y="132" width="92" height="52" rx="4"></rect>
+            <text x="502" y="163">reply</text>
+          </g>
+        </svg>
+        <figcaption>Every request checks the cache first, then takes one model lane.</figcaption>
+      </figure>
     </section>
 
-    <div class="demo-grid">
-      <div class="stack">
-        <section class="card" aria-labelledby="samples-title">
-          <div class="card-head">
+    <div class="workbench">
+      <div class="main-col">
+        <section class="panel" aria-labelledby="samples-title">
+          <div class="panel-head">
             <div>
-              <h2 class="card-title" id="samples-title">Try a prompt</h2>
-              <p class="card-sub">Click any card to send it. Click a repeat or paraphrase to see the cache answer.</p>
+              <h2 class="panel-title" id="samples-title">Try a prompt</h2>
+              <p class="panel-sub">Pick a sample to send it. Pick a repeat or paraphrase to see the cache answer.</p>
             </div>
             <button class="btn btn-small btn-ghost" id="clear-cache" type="button">Clear cache</button>
           </div>
@@ -61,43 +94,45 @@
           <div class="composer">
             <label for="prompt-input">Or write your own prompt</label>
             <div class="composer-row">
-              <textarea id="prompt-input" placeholder="Ask a factual question, a coding task or a design question..." rows="2" maxlength="8000"></textarea>
+              <textarea id="prompt-input" name="prompt" autocomplete="off" spellcheck="false" placeholder="Ask a factual question, a coding task or a design question…" rows="2" maxlength="8000"></textarea>
               <button class="btn btn-primary" id="send-button" type="button">
                 <span id="send-label">Run request</span>
               </button>
             </div>
-            <p class="composer-hint">The request uses <span class="mono">model: "auto"</span> so the proxy can route and cache it. Press Ctrl/Cmd + Enter to send.</p>
+            <p class="composer-hint">The request uses <span class="mono">model: "auto"</span> so the proxy can route and cache it. Press Ctrl/Cmd&nbsp;+&nbsp;Enter to send.</p>
           </div>
         </section>
 
-        <section class="card response-card" aria-labelledby="response-title">
-          <div class="card-head">
+        <section class="panel response-panel" aria-labelledby="response-title">
+          <div class="panel-head">
             <div>
-              <h2 class="card-title" id="response-title">Response</h2>
-              <p class="card-sub">Routing decision, cache status and cost for the last request.</p>
+              <h2 class="panel-title" id="response-title">Response</h2>
+              <p class="panel-sub">Routing decision, cache status and cost for the last request.</p>
             </div>
           </div>
           <div id="response-region" aria-live="polite">
             <div class="empty-state">
               <span class="empty-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M4 6h16M4 12h10M4 18h7"></path>
-                  <path d="m17 15 2 2 3-4"></path>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 12h6"></path>
+                  <path d="M9 12c2 0 2-6 4.5-6H21"></path>
+                  <path d="M9 12h12"></path>
+                  <path d="M9 12c2 0 2 6 4.5 6H21"></path>
                 </svg>
               </span>
               <strong>No request yet</strong>
-              <p>Click a sample card above. Send the capital-of-France prompt, then send the paraphrase to watch a cache hit with zero model cost.</p>
+              <p>Pick a sample above. Send the capital-of-France prompt, then send the paraphrase to watch a cache hit with zero model cost.</p>
             </div>
           </div>
         </section>
       </div>
 
-      <aside class="stack" aria-label="Demo context">
-        <section class="card" aria-labelledby="totals-title">
-          <div class="card-head">
+      <aside class="side-col" aria-label="Demo context">
+        <section class="panel" aria-labelledby="totals-title">
+          <div class="panel-head">
             <div>
-              <h2 class="card-title" id="totals-title">Live totals</h2>
-              <p class="card-sub">From this server's request log. Resets when the server restarts.</p>
+              <h2 class="panel-title" id="totals-title">Live totals</h2>
+              <p class="panel-sub">From this server's request log. Resets when the server restarts.</p>
             </div>
             <a class="btn btn-small btn-ghost" href="/dashboard">Open dashboard</a>
           </div>
@@ -121,9 +156,9 @@
           </div>
         </section>
 
-        <section class="card" aria-labelledby="flow-title">
-          <h2 class="card-title" id="flow-title">How a request flows</h2>
-          <p class="card-sub">One HTTP call to <span class="mono">/v1/chat/completions</span>.</p>
+        <section class="panel" aria-labelledby="flow-title">
+          <h2 class="panel-title" id="flow-title">How a request flows</h2>
+          <p class="panel-sub">One HTTP call to <span class="mono">/v1/chat/completions</span>.</p>
           <ol class="steps">
             <li>
               <span class="step-num">1</span>
@@ -140,10 +175,10 @@
           </ol>
         </section>
 
-        <section class="card" aria-labelledby="notes-title">
-          <h2 class="card-title" id="notes-title">About this demo</h2>
-          <p class="note-box" id="provider-note">Loading provider details...</p>
-          <p class="note-box" id="pricing-note" style="margin-top:10px">Loading price assumptions...</p>
+        <section class="panel" aria-labelledby="notes-title">
+          <h2 class="panel-title" id="notes-title">About this demo</h2>
+          <p class="note-box" id="provider-note">Loading provider details…</p>
+          <p class="note-box" id="pricing-note">Loading price assumptions…</p>
         </section>
       </aside>
     </div>
